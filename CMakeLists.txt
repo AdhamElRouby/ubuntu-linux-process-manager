@@ -11,6 +11,9 @@ add_executable(lpm
     src/main.cpp
     src/MainWindow.h
     src/MainWindow.cpp
+    src/shared/ProcessInfo.h
+    src/shared/AuditLog.h
+    src/shared/AuditLog.cpp
     src/processes/ProcessesTab.h
     src/processes/ProcessesTab.cpp
     src/performance/PerformanceTab.h

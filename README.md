@@ -18,6 +18,8 @@ cmake --build build
 ./build/lpm
 ```
 
+**Shortcut:** `make` (build) · `make run` (build + run) · `make clean`
+
 ## Project structure
 Files marked *(planned)* don't exist yet — create them in that place.
 
@@ -30,8 +32,8 @@ lpm/
    ├─ MainWindow.h/.cpp          main window + the 3 tabs                 A
    │
    ├─ shared/                    used by everyone — change only after team agrees
-   │  ├─ ProcessInfo.h           struct with one process's data (planned)
-   │  └─ AuditLog.h/.cpp         auditWrite(...) → audit.log (planned)    C
+   │  ├─ ProcessInfo.h           struct with one process's data
+   │  └─ AuditLog.h/.cpp         auditWrite(...) → audit.log            C
    │
    ├─ processes/                 Processes tab                            A
    │  ├─ ProcessesTab.h/.cpp     tab layout: toggles, search, views
