@@ -58,11 +58,5 @@ lpm/
       └─ ActivityTab.h/.cpp      table of audit.log + filters
 ```
 
-### Rules
-- Work **only in your folder**; touch `shared/` or `MainWindow` only after telling the team.
-- One class per `.h/.cpp` pair, same name as the class.
-- Add every new file to `add_executable(...)` in `CMakeLists.txt`.
-- Owners: **A** = processes, main window · **B** = control · **C** = performance, activity, audit log.
-
 ## License
 MIT — see [LICENSE](LICENSE).
