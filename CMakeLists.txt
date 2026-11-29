@@ -12,15 +12,17 @@ add_executable(lpm
     src/MainWindow.h
     src/MainWindow.cpp
     src/shared/ProcessInfo.h
+    src/shared/ProcessTarget.h
     src/shared/AuditLog.h
     src/shared/AuditLog.cpp
     src/processes/ProcessesTab.h
     src/processes/ProcessesTab.cpp
+    src/control/ControlWindow.h
+    src/control/ControlWindow.cpp
     src/performance/PerformanceTab.h
     src/performance/PerformanceTab.cpp
     src/activity/ActivityTab.h
     src/activity/ActivityTab.cpp
-    src/shared/ProcessTarget.h
 )
 
 target_include_directories(lpm PRIVATE src)
