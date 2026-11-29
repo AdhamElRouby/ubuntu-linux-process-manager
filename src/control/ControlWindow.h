@@ -29,6 +29,9 @@ private:
     static QString stateDescription(char state);
     static QString formatBytes(qint64 bytes);
 
+    ProcessTarget target_;
+    bool targetExited_ = false;
+
     QLabel *titleLabel_ = nullptr;
     QLabel *statusLabel_ = nullptr;
     QLabel *scopeValue_ = nullptr;
