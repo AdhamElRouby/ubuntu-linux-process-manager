@@ -20,6 +20,7 @@ add_executable(lpm
     src/performance/PerformanceTab.cpp
     src/activity/ActivityTab.h
     src/activity/ActivityTab.cpp
+    src/shared/ProcessTarget.h
 )
 
 target_include_directories(lpm PRIVATE src)
