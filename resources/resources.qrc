@@ -1,5 +1,9 @@
 <RCC>
     <qresource prefix="/">
         <file>lpm-logo.png</file>
+        <file>fonts/Inter-Regular.ttf</file>
+        <file>fonts/Inter-SemiBold.ttf</file>
+        <file>fonts/Inter-Bold.ttf</file>
+        <file>fonts/Inter-Italic.ttf</file>
     </qresource>
 </RCC>

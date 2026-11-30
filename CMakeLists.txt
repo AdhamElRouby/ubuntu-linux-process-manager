@@ -16,6 +16,8 @@ add_executable(lpm
     src/shared/ProcessInfo.h
     src/shared/ProcessTarget.h
     src/shared/ProcessState.h
+    src/shared/Theme.h
+    src/shared/Theme.cpp
     src/shared/AuditLog.h
     src/shared/AuditLog.cpp
     src/processes/ProcessesTab.h

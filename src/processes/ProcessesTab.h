@@ -8,6 +8,8 @@
 #include <QVector>
 #include <QWidget>
 
+class QAction;
+class QLabel;
 class QLineEdit;
 class QStackedWidget;
 class ProcessListView;
@@ -28,6 +30,7 @@ public slots:
 
 private:
     void refresh();
+    void applyTheme();
     void openTarget(const QString &key);    // double-click
     void updateOpenWindows();
     bool findTarget(const QString &key, ProcessTarget &target) const;
@@ -39,6 +42,9 @@ private:
     QString search_;
 
     QLineEdit *searchBox_ = nullptr;
+    QAction *searchIcon_ = nullptr;
+    QAction *clearAction_ = nullptr;
+    QLabel *status_ = nullptr;
     QStackedWidget *stack_ = nullptr;
     ProcessListView *listView_ = nullptr;
     ProcessGraphView *graphView_ = nullptr;

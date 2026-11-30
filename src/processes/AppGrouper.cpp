@@ -122,7 +122,7 @@ QString processLabel(const ProcessInfo &p) {
     while (program.endsWith(':')) {
         program.chop(1);      // "sshd: /usr/sbin/sshd -D"
     }
-    if (program.isEmpty() || program == p.name) {
+    if (program.isEmpty() || program == p.name || program == "init") {
         return p.name;
     }
     if (program.startsWith(p.name)) {
