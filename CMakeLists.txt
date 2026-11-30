@@ -13,10 +13,25 @@ add_executable(lpm
     src/MainWindow.cpp
     src/shared/ProcessInfo.h
     src/shared/ProcessTarget.h
+    src/shared/ProcessState.h
     src/shared/AuditLog.h
     src/shared/AuditLog.cpp
     src/processes/ProcessesTab.h
     src/processes/ProcessesTab.cpp
+    src/processes/ProcReader.h
+    src/processes/ProcReader.cpp
+    src/processes/ProcessMonitor.h
+    src/processes/ProcessMonitor.cpp
+    src/processes/AppGrouper.h
+    src/processes/AppGrouper.cpp
+    src/processes/ProcessTree.h
+    src/processes/ProcessTree.cpp
+    src/processes/ProcessListView.h
+    src/processes/ProcessListView.cpp
+    src/processes/ProcessGraphView.h
+    src/processes/ProcessGraphView.cpp
+    src/processes/TargetPreviewDialog.h
+    src/processes/TargetPreviewDialog.cpp
     src/control/ControlWindow.h
     src/control/ControlWindow.cpp
     src/performance/PerformanceTab.h
