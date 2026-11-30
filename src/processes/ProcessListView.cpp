@@ -128,7 +128,7 @@ void ProcessListView::setMode(bool byApp) {
 
 void ProcessListView::setTree(const ProcessNode &root, bool byApp, bool searching) {
     setMode(byApp);
-    // The "This computer" root is not shown in the list; its children are the top rows.
+    // Root row is hidden.
     syncChildren(model_->invisibleRootItem(), root.children);
     if (searching) {
         expandAll();
@@ -202,7 +202,7 @@ void ProcessListView::syncChildren(QStandardItem *parent, const QVector<ProcessN
             parent->appendRow(row);
             item = row.first();
             items_.insert(node.key, item);
-            // Open categories (By app) and top rows (By process) when they first appear.
+            // Expand new categories and top rows.
             if (node.kind == ProcessNode::Kind::Category || parent == model_->invisibleRootItem()) {
                 setExpanded(proxy_->mapFromSource(item->index()), true);
             }

@@ -22,3 +22,6 @@ struct AppGroup {
 };
 
 QVector<AppGroup> groupByApp(const QVector<ProcessInfo> &all);
+
+// Display name: comm + program from cmdline, e.g. "MainThread (node)".
+QString processLabel(const ProcessInfo &p);

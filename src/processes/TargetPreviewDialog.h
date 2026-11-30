@@ -6,8 +6,7 @@
 class QLabel;
 class QListWidget;
 
-// TEMPORARY stand-in for Person B's ControlWindow (its .cpp is not written yet).
-// Same public API, so switching is one line in ProcessesTab.h.
+// TEMPORARY stand-in for B's ControlWindow (same API).
 class TargetPreviewDialog : public QDialog {
     Q_OBJECT
 public:

@@ -5,8 +5,7 @@
 
 class QGraphicsScene;
 
-// Simple top-down tree: one box per node, lines from parent to child.
-// Box color = CPU (green -> red). Scroll = zoom, drag = pan.
+// Top-down tree of boxes. Color = CPU, scroll = zoom, drag = pan.
 class ProcessGraphView : public QGraphicsView {
     Q_OBJECT
 public:
@@ -22,7 +21,7 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent *event) override;
 
 private:
-    // Draws node and its subtree; returns the node's center x.
+    // Returns the node's center x.
     double place(const ProcessNode &node, int depth, double &nextLeafX);
 
     QGraphicsScene *scene_ = nullptr;

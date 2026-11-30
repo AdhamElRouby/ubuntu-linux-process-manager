@@ -10,7 +10,7 @@ ProcessNode makeProcessNode(const ProcessInfo &p) {
     ProcessNode node;
     node.kind = ProcessNode::Kind::Process;
     node.key = processKey(p);
-    node.label = p.name;
+    node.label = processLabel(p);
     node.user = p.user;
     node.cpu = p.cpu;
     node.mem = p.mem;
@@ -126,7 +126,6 @@ ProcessNode buildPidTree(const QVector<ProcessInfo> &processes) {
         }
     }
 
-    // Recursive build; process trees are only a handful of levels deep.
     std::function<ProcessNode(int)> build = [&](int index) {
         ProcessNode node = makeProcessNode(processes[index]);
         for (int child : childrenOf.value(processes[index].pid)) {

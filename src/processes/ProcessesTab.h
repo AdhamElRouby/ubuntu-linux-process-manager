@@ -13,13 +13,11 @@ class QStackedWidget;
 class ProcessListView;
 class ProcessGraphView;
 
-// TODO: switch to Person B's ControlWindow once its .cpp exists:
-//   #include "control/ControlWindow.h"  +  using ControlDialog = ControlWindow;
+// TODO: use B's ControlWindow once implemented.
 class TargetPreviewDialog;
 using ControlDialog = TargetPreviewDialog;
 
-// Part A: search + toggles + list/graph views. Never reads /proc itself;
-// it reacts to ProcessMonitor::processesUpdated.
+// Part A: search, toggles, list/graph views.
 class ProcessesTab : public QWidget {
     Q_OBJECT
 public:
@@ -29,7 +27,7 @@ public slots:
     void updateProcesses(const QVector<ProcessInfo> &processes);
 
 private:
-    void refresh();                         // the one path to the screen
+    void refresh();
     void openTarget(const QString &key);    // double-click
     void updateOpenWindows();
     bool findTarget(const QString &key, ProcessTarget &target) const;

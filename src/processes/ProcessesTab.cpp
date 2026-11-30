@@ -14,7 +14,6 @@
 #include <QVBoxLayout>
 
 ProcessesTab::ProcessesTab(QWidget *parent) : QWidget(parent) {
-    // --- top bar: search + two toggles ---
     searchBox_ = new QLineEdit(this);
     searchBox_->setPlaceholderText("Search name, PID or user…");
     searchBox_->setClearButtonEnabled(true);
@@ -23,18 +22,18 @@ ProcessesTab::ProcessesTab(QWidget *parent) : QWidget(parent) {
     auto *byProcessBtn = new QRadioButton("By process", this);
     auto *listBtn = new QRadioButton("List", this);
     auto *graphBtn = new QRadioButton("Graph", this);
-    byAppBtn->setChecked(byApp_);
-    byProcessBtn->setChecked(!byApp_);
-    listBtn->setChecked(!graph_);
-    graphBtn->setChecked(graph_);
 
-    // Separate groups so each pair is exclusive on its own.
     auto *groupMode = new QButtonGroup(this);
     groupMode->addButton(byAppBtn);
     groupMode->addButton(byProcessBtn);
     auto *groupView = new QButtonGroup(this);
     groupView->addButton(listBtn);
     groupView->addButton(graphBtn);
+    // Check after grouping; ungrouped siblings are all mutually exclusive.
+    byAppBtn->setChecked(byApp_);
+    byProcessBtn->setChecked(!byApp_);
+    listBtn->setChecked(!graph_);
+    graphBtn->setChecked(graph_);
 
     auto *bar = new QHBoxLayout;
     bar->addWidget(searchBox_, 1);
@@ -46,7 +45,6 @@ ProcessesTab::ProcessesTab(QWidget *parent) : QWidget(parent) {
     bar->addWidget(listBtn);
     bar->addWidget(graphBtn);
 
-    // --- views (only one visible at a time) ---
     listView_ = new ProcessListView(this);
     graphView_ = new ProcessGraphView(this);
     stack_ = new QStackedWidget(this);
@@ -57,7 +55,6 @@ ProcessesTab::ProcessesTab(QWidget *parent) : QWidget(parent) {
     layout->addLayout(bar);
     layout->addWidget(stack_, 1);
 
-    // --- every trigger ends in refresh() ---
     connect(searchBox_, &QLineEdit::textChanged, this, [this](const QString &text) {
         search_ = text;
         refresh();
@@ -94,7 +91,7 @@ void ProcessesTab::refresh() {
 
 bool ProcessesTab::findTarget(const QString &key, ProcessTarget &target) const {
     if (key.startsWith("pid:")) {
-        // Alive only if PID *and* start time still match (PID reuse safe).
+        // PID + start time must match (PID reuse).
         for (const ProcessInfo &p : list_) {
             if (processKey(p) == key) {
                 target.displayName = p.name;

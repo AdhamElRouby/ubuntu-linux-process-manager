@@ -6,8 +6,7 @@
 #include <QTimer>
 #include <QVector>
 
-// The only place that reads /proc. Every interval it takes a snapshot
-// and broadcasts it; the Processes tab, control windows, etc. listen.
+// Reads /proc every interval and broadcasts the snapshot.
 class ProcessMonitor : public QObject {
     Q_OBJECT
 public:

@@ -1,8 +1,7 @@
 #pragma once
 #include <QString>
 
-// Full, human-readable name of a process state letter from /proc/<pid>/stat.
-// Shared so every screen shows the same wording.
+// Full name for a state letter.
 inline QString stateName(char state) {
     switch (state) {
         case 'R': return "Running";

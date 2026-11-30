@@ -8,14 +8,12 @@ class QStandardItem;
 class QStandardItemModel;
 class QSortFilterProxyModel;
 
-// Table with expandable rows. Updates rows in place (matched by node key)
-// so expanded rows, selection and scroll position survive each refresh.
+// Expandable table; rows update in place by key so UI state survives refreshes.
 class ProcessListView : public QTreeView {
     Q_OBJECT
 public:
     explicit ProcessListView(QWidget *parent = nullptr);
 
-    // byApp picks the column set; searching expands everything.
     void setTree(const ProcessNode &root, bool byApp, bool searching);
 
 signals:

@@ -8,7 +8,7 @@ class MainWindow : public QMainWindow {
 public:
     explicit MainWindow(QWidget *parent = nullptr);
 
-    // Live process snapshots (signal processesUpdated) for B and C to connect to.
+    // For B and C to connect to processesUpdated.
     ProcessMonitor *processMonitor() const { return monitor_; }
 
 private:

@@ -15,11 +15,10 @@ QByteArray readFile(const QString &path) {
     if (!file.open(QIODevice::ReadOnly)) {
         return {};
     }
-    return file.readAll(); // Qt reads until EOF even though /proc files report size 0
+    return file.readAll();
 }
 
-// Sum of the first 8 numbers of the "cpu" line in /proc/stat
-// (user nice system idle iowait irq softirq steal).
+// Total CPU ticks from /proc/stat.
 quint64 readTotalTicks() {
     const QByteArray data = readFile("/proc/stat");
     const QByteArray firstLine = data.left(data.indexOf('\n'));
@@ -31,8 +30,7 @@ quint64 readTotalTicks() {
     return total;
 }
 
-// /proc/<pid>/stat: "pid (name) state ppid ...".
-// The name may contain spaces or ')', so split after the LAST ')'.
+// Name may contain spaces, so split after the last ')'.
 bool parseStat(const QByteArray &data, ProcessInfo &p, quint64 &cpuTicks) {
     const int open = data.indexOf('(');
     const int close = data.lastIndexOf(')');
@@ -41,7 +39,7 @@ bool parseStat(const QByteArray &data, ProcessInfo &p, quint64 &cpuTicks) {
     }
     p.name = QString::fromUtf8(data.mid(open + 1, close - open - 1));
 
-    // fields[0] is field 3 of the man page (state); field N is fields[N - 3].
+    // Man page field N = fields[N - 3].
     const QList<QByteArray> fields = data.mid(close + 2).trimmed().split(' ');
     if (fields.size() < 20) {
         return false;
@@ -151,7 +149,7 @@ QVector<ProcessInfo> ProcReader::read() {
 
         p.cgroup = parseCgroup(readFile(base + "cgroup"));
 
-        // CPU % = share of all CPU time used since the previous read.
+        // CPU % of the whole machine since the previous read.
         const QPair<int, quint64> key(pid, p.startTime);
         ticksNow.insert(key, cpuTicks);
         auto prev = prevTicks_.constFind(key);
@@ -167,8 +165,7 @@ QVector<ProcessInfo> ProcReader::read() {
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// Fake data so the UI can be developed on machines without /proc.
+// Fake data for machines without /proc.
 
 QVector<ProcessInfo> ProcReader::readFake() {
     if (fake_.isEmpty()) {

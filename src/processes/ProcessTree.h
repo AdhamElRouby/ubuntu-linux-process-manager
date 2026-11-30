@@ -31,6 +31,5 @@ ProcessNode buildAppTree(const QVector<AppGroup> &groups);
 // This computer -> parent/child tree by PPID
 ProcessNode buildPidTree(const QVector<ProcessInfo> &processes);
 
-// Keeps matching nodes (with all their children) and the path to them.
-// Matches name (contains), user (contains) or PID (exact). Empty text = unchanged.
+// Keeps matches (with children) and their parents. Name/user contains, PID exact.
 ProcessNode filterTree(ProcessNode root, const QString &text);
