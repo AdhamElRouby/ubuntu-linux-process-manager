@@ -123,7 +123,7 @@ void ProcessListView::setMode(bool byApp) {
     }
     model_->setHorizontalHeaderLabels(labels);
     setColumnWidth(0, 260);
-    sortByColumn(int(cols.indexOf(Col::Cpu)), Qt::DescendingOrder);
+    sortByColumn(0, Qt::AscendingOrder); // by name: rows stay put
 }
 
 void ProcessListView::setTree(const ProcessNode &root, bool byApp, bool searching) {
