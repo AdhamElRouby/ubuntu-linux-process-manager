@@ -7,6 +7,7 @@
 
 class QLabel;
 class QComboBox;
+class ActionController;
 class QSpinBox;
 class QTableWidget;
 class QWidget;
@@ -18,9 +19,9 @@ class ControlWindow final : public QDialog {
 
 public:
     explicit ControlWindow(ProcessTarget target, QWidget *parent = nullptr);
-    // Used primarily to update the window with a new snapshot
+    // used primarily to update the window with a new snapshot
     void setTarget(ProcessTarget target);
-    // Used to indicate to the user that the current process exits or
+    // used to indicate to the user that the current process exits or
     // the current application group has no remaining members (or also invalid)
     void markTargetExited();
 
@@ -37,10 +38,7 @@ private:
     void renderTarget();
     void setActionsEnabled(bool enabled);
     std::optional<ProcessInfo> singleProcessForAction() const;
-    void auditAndPresentAction(const QString &action,
-                               const ProcessInfo &process,
-                               const ActionResult &result,
-                               const QString &successAuditResult);
+    void auditAndPresentAction(const QString &action, const ProcessInfo &process, const ActionResult &result, const QString &successAuditResult);
     void presentActionResult(const ActionResult &result);
 
     static QString stateDescription(char state);
@@ -48,6 +46,7 @@ private:
 
     ProcessTarget target_;
     bool targetExited_ = false;
+    ActionController *actionController_ = nullptr;
 
     QLabel *titleLabel_ = nullptr;
     QLabel *statusLabel_ = nullptr;

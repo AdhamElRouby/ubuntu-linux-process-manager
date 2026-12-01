@@ -1,6 +1,8 @@
 #include "ControlWindow.h"
+#include "ActionController.h"
 #include "SignalCatalog.h"
 #include "ProcessActions.h"
+#include "SafetyPolicy.h"
 #include "shared/AuditLog.h"
 
 #include <QMessageBox>
@@ -14,6 +16,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QStringList>
 #include <QSpinBox>
 #include <QTableWidget>
 #include <QTableWidgetItem>
@@ -27,6 +30,30 @@ namespace {
 
 const QSize kDefaultControlWindowSize{760, 620};
 const int kMinNiceValue = -20, kMaxNiceValue = 19;
+const int kStopTimeoutMs = 3000;
+
+QString targetPreview(const ProcessTarget &target, int lpmPid, bool forceKill) {
+    QStringList lines;
+    for (const ProcessInfo &process : target.processes) {
+        const SafetyFinding finding = forceKill
+            ? SafetyPolicy::inspectForForceKill(process, lpmPid)
+            : SafetyPolicy::inspectForStop(process, lpmPid);
+        QString line = QString("%1 (PID %2)").arg(process.name).arg(process.pid);
+        if (finding.blocked) {
+            line += " — BLOCKED: " + finding.reason;
+        } else {
+            if (!finding.warning.isEmpty()) {
+                line += " — WARNING: " + finding.warning;
+            }
+            QString identityError;
+            if (!ProcessActions::openVerified(process, &identityError)) {
+                line += " — NOT VERIFIED: " + identityError;
+            }
+        }
+        lines << line;
+    }
+    return lines.join('\n');
+}
 
 } // namespace
 
@@ -36,8 +63,28 @@ ControlWindow::ControlWindow(ProcessTarget target, QWidget * parent)
     // Modeless: it keeps the user able to use the main LPM window
     setModal(false);
     resize(kDefaultControlWindowSize);
-    
+
+    actionController_ = new ActionController(this);
     buildUi();
+
+    connect(actionController_, &ActionController::statusChanged,
+            statusLabel_, &QLabel::setText);
+    connect(actionController_, &ActionController::completed, this,
+            [this](const QString &summary) {
+                statusLabel_->setText("Stop workflow complete.");
+                QMessageBox::information(this, "Stop results", summary);
+                setActionsEnabled(target_.isValid() && !targetExited_);
+            });
+    connect(actionController_, &ActionController::escalationRequired, this,
+            [this](const QString &targetsStillRunning) {
+                QMessageBox box(QMessageBox::Warning, "Process still running",
+                    "These original processes are still running after SIGTERM. Send SIGKILL?",
+                    QMessageBox::Yes | QMessageBox::No, this);
+                box.setDefaultButton(QMessageBox::No);
+                box.setDetailedText(targetsStillRunning);
+                actionController_->answerEscalation(box.exec() == QMessageBox::Yes);
+            });
+
     renderTarget();
 }
 
@@ -221,7 +268,9 @@ void ControlWindow::renderTarget() {
 
     setWindowTitle(target_.displayName + " - LPM Control");
     titleLabel_->setText(target_.displayName);
-    statusLabel_->setText("...");
+    if (!actionController_->isBusy()) {
+        statusLabel_->clear();
+    }
     scopeValue_->setText(group ? "Application group" : "Single process");
     nameValue_->setText(target_.displayName);
 
@@ -252,8 +301,9 @@ void ControlWindow::renderTarget() {
         cpuValue_->setText(QString::number(totalCpu, 'f', 1) + " % total");
         memoryValue_->setText(formatBytes(totalMemory) + " total");
         niceValue_->setText("See member list");
-        if (!niceSpin_->hasFocus())
+        if (!niceSpin_->hasFocus()) {
             niceSpin_->setValue(first.nice);
+        }
         commandValue_->setText("Multiple process command lines");
         cgroupValue_->setText(
             sameCgroup && !first.cgroup.isEmpty()
@@ -278,25 +328,32 @@ void ControlWindow::renderTarget() {
         cpuValue_->setText(QString::number(first.cpu, 'f', 1) + " %");
         memoryValue_->setText(formatBytes(first.mem));
         niceValue_->setText(QString::number(first.nice));
-        if (!niceSpin_->hasFocus())
+        if (!niceSpin_->hasFocus()) {
             niceSpin_->setValue(first.nice);
+        }
         commandValue_->setText(first.cmdline.isEmpty() ? "Unavailable" : first.cmdline);
         cgroupValue_->setText(first.cgroup.isEmpty() ? "Unavailable" : first.cgroup);
         startTimeValue_->setText(QString::number(first.startTime));
     }
 
-    setActionsEnabled(target_.isValid() && !targetExited_ && !group);
+    setActionsEnabled(target_.isValid() && !targetExited_);
 }
 
 void ControlWindow::setActionsEnabled(bool enabled) {
-    niceSpin_->setEnabled(enabled);
-    signalCombo_->setEnabled(enabled);
-    applyNiceButton_->setEnabled(enabled);
-    stopButton_->setEnabled(enabled);
-    forceKillButton_->setEnabled(enabled);
-    pauseButton_->setEnabled(enabled);
-    resumeButton_->setEnabled(enabled);
-    sendSignalButton_->setEnabled(enabled);
+    const bool available = enabled && !actionController_->isBusy();
+    const bool valid = target_.isValid();
+    const bool single = available && valid && !target_.isGroup() &&
+        target_.processes.first().state != 'Z' && target_.processes.first().state != 'X';
+    const bool stopApplicable = valid && (target_.isGroup() ||
+        (target_.processes.first().state != 'Z' && target_.processes.first().state != 'X'));
+    niceSpin_->setEnabled(single);
+    signalCombo_->setEnabled(single);
+    applyNiceButton_->setEnabled(single);
+    stopButton_->setEnabled(available && stopApplicable);
+    forceKillButton_->setEnabled(single);
+    pauseButton_->setEnabled(single);
+    resumeButton_->setEnabled(single);
+    sendSignalButton_->setEnabled(single);
 }
 
 QString ControlWindow::stateDescription(char state) {
@@ -367,16 +424,21 @@ void ControlWindow::sendSelectedSignal() {
 
     const int signal = signalCombo_->currentData().toInt();
     if (signal == SIGKILL) {
-        const auto answer = QMessageBox::warning(
-            this,
-            "Force termination",
-            QString("Send SIGKILL to %1 (PID %2)? This signal cannot be caught "
-                    "or used for cleanup.").arg(process->name).arg(process->pid),
-            QMessageBox::Yes | QMessageBox::Cancel,
-            QMessageBox::Cancel);
-        if (answer != QMessageBox::Yes) {
+        const SafetyFinding finding = SafetyPolicy::inspectForForceKill(*process, ::getpid());
+        if (finding.blocked) {
+            auditAndPresentAction("signal", *process, {false, 0, finding.reason}, finding.reason);
             return;
         }
+
+        ProcessTarget reviewedTarget;
+        reviewedTarget.displayName = process->name;
+        reviewedTarget.processes.append(*process);
+        QMessageBox preview(QMessageBox::Critical, "Force termination",
+            QString("Send SIGKILL to %1 (PID %2)?").arg(process->name).arg(process->pid),
+            QMessageBox::Yes | QMessageBox::Cancel, this);
+        preview.setDefaultButton(QMessageBox::Cancel);
+        preview.setDetailedText(targetPreview(reviewedTarget, ::getpid(), true));
+        if (preview.exec() != QMessageBox::Yes) return;
     }
 
     const ActionResult result = ProcessActions::sendSignal(*process, signal);
@@ -387,28 +449,32 @@ void ControlWindow::sendSelectedSignal() {
             break;
         }
     }
-    auditAndPresentAction("signal", *process, result,
-                          QString("%1 accepted").arg(signalName));
+    auditAndPresentAction("signal", *process, result, QString("%1 accepted").arg(signalName));
 }
 
 void ControlWindow::stopSelectedProcess() {
-    const auto process = singleProcessForAction();
-    if (!process) {
-        return;
-    }
-    const auto answer = QMessageBox::question(
-        this,
-        "Stop process",
-        QString("Send SIGTERM to %1 (PID %2)?").arg(process->name).arg(process->pid),
-        QMessageBox::Yes | QMessageBox::Cancel,
-        QMessageBox::Cancel
-    );
-    if (answer != QMessageBox::Yes) {
+    if (targetExited_ || !target_.isValid() || actionController_->isBusy()) {
         return;
     }
 
-    const ActionResult result = ProcessActions::sendSignal(*process, SIGTERM);
-    auditAndPresentAction("stop", *process, result, "SIGTERM accepted");
+    // setTarget() can run while the preview's nested event loop is open. Use
+    // exactly the value-copy target whose members the user saw and approved.
+    const ProcessTarget reviewedTarget = target_;
+    const QString scope = reviewedTarget.isGroup()
+        ? "this exact application group" : "this process";
+    QMessageBox preview(QMessageBox::Warning, "Stop target",
+        QString("Send SIGTERM to %1? LPM will wait %2 ms, then ask before SIGKILL.").arg(scope).arg(kStopTimeoutMs),
+        QMessageBox::Yes | QMessageBox::Cancel, this);
+    preview.setDefaultButton(QMessageBox::Cancel);
+    preview.setDetailedText(targetPreview(reviewedTarget, ::getpid(), false));
+    if (preview.exec() != QMessageBox::Yes) return;
+
+    setActionsEnabled(false);
+    statusLabel_->setText("Starting graceful stop…");
+    if (!actionController_->startStop(reviewedTarget, kStopTimeoutMs)) {
+        setActionsEnabled(target_.isValid() && !targetExited_);
+        statusLabel_->setText("Could not start the Stop workflow.");
+    }
 }
 
 void ControlWindow::forceKillSelectedProcess() {
@@ -416,16 +482,22 @@ void ControlWindow::forceKillSelectedProcess() {
     if (!process) {
         return;
     }
-    const auto answer = QMessageBox::critical(
-        this,
-        "Force kill process",
-        QString("Send SIGKILL to %1 (PID %2)? The process cannot clean up.").arg(process->name).arg(process->pid),
-        QMessageBox::Yes | QMessageBox::Cancel,
-        QMessageBox::Cancel
-    );
-    if (answer != QMessageBox::Yes) {
+
+    const SafetyFinding finding = SafetyPolicy::inspectForForceKill(*process, ::getpid());
+    if (finding.blocked) {
+        auditAndPresentAction("force-kill", *process, {false, 0, finding.reason}, finding.reason);
         return;
     }
+
+    ProcessTarget reviewedTarget;
+    reviewedTarget.displayName = process->name;
+    reviewedTarget.processes.append(*process);
+    QMessageBox preview(QMessageBox::Critical, "Force kill process",
+        QString("Send SIGKILL to %1 (PID %2)? The process cannot clean up.").arg(process->name).arg(process->pid),
+        QMessageBox::Yes | QMessageBox::Cancel, this);
+    preview.setDefaultButton(QMessageBox::Cancel);
+    preview.setDetailedText(targetPreview(reviewedTarget, ::getpid(), true));
+    if (preview.exec() != QMessageBox::Yes) return;
 
     const ActionResult result = ProcessActions::sendSignal(*process, SIGKILL);
     auditAndPresentAction("force-kill", *process, result, "SIGKILL accepted");
@@ -457,6 +529,5 @@ void ControlWindow::applyNiceValue() {
     }
     const int requestedNice = niceSpin_->value();
     const ActionResult result = ProcessActions::changeNice(*process, requestedNice);
-    auditAndPresentAction("renice", *process, result,
-                          QString("nice=%1").arg(requestedNice));
+    auditAndPresentAction("renice", *process, result, QString("nice=%1").arg(requestedNice));
 }

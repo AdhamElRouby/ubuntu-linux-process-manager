@@ -52,6 +52,10 @@ add_executable(lpm
     src/activity/ActivityTab.cpp
     src/control/ProcessActions.h
     src/control/ProcessActions.cpp
+    src/control/SafetyPolicy.h
+    src/control/SafetyPolicy.cpp
+    src/control/ActionController.h
+    src/control/ActionController.cpp
 )
 
 target_include_directories(lpm PRIVATE src)

@@ -9,9 +9,11 @@
 #include <csignal>
 #include <cstring>
 #include <fcntl.h>
+#include <poll.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+#include <utility>
 
 namespace {
 
@@ -30,6 +32,11 @@ public:
     FileDescriptor &operator=(const FileDescriptor &) = delete;
 
     int get() const { return fd_; }
+    int release() {
+        const int fd = fd_;
+        fd_ = -1; // avoid closing the pidfd when FD is destroyed
+        return fd;
+    }
 
 private:
     int fd_;
@@ -109,6 +116,94 @@ bool signalIsSupported(int signal) {
 
 } // namespace
 
+VerifiedProcess::VerifiedProcess(int pidfd, ProcessInfo snapshot)
+    : pidfd_(pidfd), snapshot_(std::move(snapshot)) {}
+
+VerifiedProcess::~VerifiedProcess() {
+    if (pidfd_ >= 0) {
+        ::close(pidfd_);
+    }
+}
+
+ActionResult VerifiedProcess::sendSignal(int signal) const {
+#if defined(SYS_pidfd_send_signal)
+    if (!signalIsSupported(signal)) {
+        return refused("The selected signal is not in LPM's supported signal list.");
+    }
+    if (::syscall(SYS_pidfd_send_signal, pidfd_, signal, nullptr, 0) < 0) {
+        return failure("Sending the signal", errno);
+    }
+    return {true, 0, QString("Signal %1 was accepted for PID %2.").arg(signal).arg(snapshot_.pid)};
+#else
+    Q_UNUSED(signal);
+    return refused("This build lacks pidfd_send_signal syscall definitions.");
+#endif
+}
+
+bool VerifiedProcess::checkAlive(bool *alive, QString *error) const {
+    if (!alive) {
+        if (error) *error = "No liveness result destination was supplied.";
+        return false;
+    }
+
+    pollfd descriptor{};
+    descriptor.fd = pidfd_;
+    descriptor.events = POLLIN;
+    const int result = ::poll(&descriptor, 1, 0); // never block the UI thread
+    if (result < 0) {
+        if (error) *error = QString::fromLocal8Bit(std::strerror(errno));
+        return false;
+    }
+    *alive = result == 0;
+    if (error) error->clear();
+    return true;
+}
+
+std::unique_ptr<VerifiedProcess> ProcessActions::openVerified(
+    const ProcessInfo &expected, QString *errorMessage) {
+#if defined(SYS_pidfd_open)
+    if (expected.pid <= 1 || expected.pid == ::getpid()) {
+        if (errorMessage) *errorMessage = "This PID is blocked by LPM policy.";
+        return nullptr;
+    }
+
+    const long rawFd = ::syscall(SYS_pidfd_open, expected.pid, 0);
+    if (rawFd < 0) {
+        if (errorMessage) {
+            *errorMessage = QString("Could not open a process handle: %1").arg(QString::fromLocal8Bit(std::strerror(errno)));
+        }
+        return nullptr;
+    }
+
+    FileDescriptor candidate(static_cast<int>(rawFd));
+    QString actualName;
+    quint64 actualStartTime = 0;
+    int identityError = 0;
+    if (!readProcessIdentity(expected.pid, &actualName, &actualStartTime, &identityError)) {
+        if (errorMessage) {
+            *errorMessage = QString("Could not verify PID %1: %2")
+            .arg(expected.pid).arg(QString::fromLocal8Bit(std::strerror(identityError)));
+        }
+        return nullptr;
+    }
+    if (actualStartTime != expected.startTime || actualName != expected.name) {
+        if (errorMessage) {
+            *errorMessage = "The PID no longer matches the selected process. No signal was sent.";
+        }
+        return nullptr;
+    }
+
+    const int ownedFd = candidate.release();
+    if (errorMessage) errorMessage->clear();
+    return std::unique_ptr<VerifiedProcess>(
+        new VerifiedProcess(ownedFd, expected));
+#else
+    Q_UNUSED(expected);
+    if (errorMessage) *errorMessage = "This build does not provide pidfd_open.";
+    return nullptr;
+#endif
+}
+
 bool ProcessActions::isExpectedProcess(const ProcessInfo &expected, QString *errorMessage, int *errorNumber) {
     if (expected.pid <= 1) {
         *errorMessage = "Actions on PID 1 and invalid PIDs are blocked.";
@@ -130,10 +225,6 @@ bool ProcessActions::isExpectedProcess(const ProcessInfo &expected, QString *err
         return false;
     }
 
-    // starttime is measured in clock ticks, so it is not a globally unique
-    // process token. Checking comm as well makes accidental PID-reuse matches
-    // less likely, but only a pidfd retained from the original observation
-    // could provide an exact reference across that earlier snapshot boundary.
     if (actualStartTime != expected.startTime || actualName != expected.name) {
         *errorMessage = QString(
             "PID %1 no longer matches the selected process identity. "
@@ -149,51 +240,12 @@ bool ProcessActions::isExpectedProcess(const ProcessInfo &expected, QString *err
 ActionResult ProcessActions::sendSignal(const ProcessInfo &expected, int signal) {
     if (!signalIsSupported(signal))
         return refused("The selected signal is not in LPM's supported signal list.");
-    if (expected.pid <= 1)
-        return refused("Actions on PID 1 and invalid PIDs are blocked.");
-    if (expected.pid == ::getpid())
-        return refused("Actions on LPM itself are blocked.");
-
-    // check if the syscalls "pidfd_open" and "pidfd_send_signal" are available at compile time
-#if defined(SYS_pidfd_open) && defined(SYS_pidfd_send_signal)
-    // pidfd_open returns a stable kernel reference. we then
-    // check that this reference is for the start time captured.
-    const long rawFd = ::syscall(SYS_pidfd_open, expected.pid, 0);
-    if (rawFd < 0) {
-        return failure("Opening a pidfd", errno);
+    QString error;
+    std::unique_ptr<VerifiedProcess> process = openVerified(expected, &error);
+    if (!process) {
+        return refused(error);
     }
-    FileDescriptor pidfd(static_cast<int>(rawFd));
-    QString actualName;
-    quint64 actualStartTime = 0;
-    int identityError = 0;
-    if (!readProcessIdentity(expected.pid, &actualName, &actualStartTime, &identityError)) {
-        return failure("Verifying the selected process", identityError);
-    }
-    // this guards the selected snapshot using both fields available in
-    // ProcessInfo. Once the pidfd is open, later PID reuse cannot redirect the
-    // signal; the snapshot-to-pidfd comparison still has starttime granularity.
-    if (actualStartTime != expected.startTime || actualName != expected.name) {
-        return refused("This PID now belongs to a different process. No signal was sent.");
-    }
-
-    // pidfd_send_signal targets the process referred to by pidfd. if it exited
-    // after the check above, this returns ESRCH instead of signaling a reused PID.
-    if (::syscall(SYS_pidfd_send_signal, pidfd.get(), signal, nullptr, 0) < 0) {
-        return failure("Sending the signal", errno);
-    }
-
-    return {
-        true, 0,
-        QString("Signal %1 was sent to PID %2. Signal acceptance does not "
-                "prove that the process has exited.").arg(signal).arg(expected.pid)
-    };
-#else
-    // silence "unused parameter" warnings
-    Q_UNUSED(expected);
-    Q_UNUSED(signal);
-    return refused(
-        "This build lacks pidfd syscall definitions. Signal action was not run.");
-#endif
+    return process->sendSignal(signal);
 }
 
 ActionResult ProcessActions::changeNice(const ProcessInfo &expected, int niceValue) {
