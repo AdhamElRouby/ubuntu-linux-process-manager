@@ -110,6 +110,8 @@ QPushButton[segment]:checked { background: @selection@; color: @accent@; }
 
 QToolButton#themeToggle { background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px; }
 QToolButton#themeToggle:hover { background: @hover@; border: 1px solid @border@; }
+QToolButton#canvasButton { background: @surface@; border: 1px solid @border@; border-radius: 8px; padding: 5px; }
+QToolButton#canvasButton:hover { background: @hover@; }
 
 QTreeView, QListWidget, QGraphicsView { background: @surface@; border: 1px solid @border@; border-radius: 10px; }
 QTreeView { outline: 0; padding: 2px; }
@@ -195,6 +197,20 @@ void Theme::toggle() {
     apply(isDark() ? Mode::Light : Mode::Dark);
 }
 
+QColor Theme::tagColor(const QString &name) {
+    const ThemeColors &c = colors();
+    const QColor palette[] = {c.accent, c.info, c.violet, c.warm, c.good, c.rose};
+    return palette[qHash(name) % 6];
+}
+
+QColor Theme::ownerColor(const QString &user) {
+    if (user == "root") {
+        return colors().info;
+    }
+    const QColor tag = tagColor(user);
+    return tag == colors().info ? colors().accent : tag;
+}
+
 QIcon Theme::glyph(Glyph glyph, const QColor &color, int size) {
     const qreal dpr = qApp->devicePixelRatio();
     QPixmap pm(QSize(size, size) * dpr);
@@ -220,6 +236,26 @@ QIcon Theme::glyph(Glyph glyph, const QColor &color, int size) {
             p.drawLine(QPointF(s * 0.36, s * 0.36), QPointF(s * 0.64, s * 0.64));
             p.drawLine(QPointF(s * 0.64, s * 0.36), QPointF(s * 0.36, s * 0.64));
             break;
+        case Glyph::Plus:
+            p.drawLine(QPointF(s * 0.5, s * 0.22), QPointF(s * 0.5, s * 0.78));
+            p.drawLine(QPointF(s * 0.22, s * 0.5), QPointF(s * 0.78, s * 0.5));
+            break;
+        case Glyph::Minus:
+            p.drawLine(QPointF(s * 0.22, s * 0.5), QPointF(s * 0.78, s * 0.5));
+            break;
+        case Glyph::Home: {
+            QPainterPath house;
+            house.moveTo(s * 0.18, s * 0.48);
+            house.lineTo(s * 0.5, s * 0.2);
+            house.lineTo(s * 0.82, s * 0.48);
+            house.moveTo(s * 0.28, s * 0.4);
+            house.lineTo(s * 0.28, s * 0.8);
+            house.lineTo(s * 0.72, s * 0.8);
+            house.lineTo(s * 0.72, s * 0.4);
+            p.setPen(QPen(color, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.drawPath(house);
+            break;
+        }
         case Glyph::Sun:
             p.drawEllipse(center, s * 0.17, s * 0.17);
             for (int i = 0; i < 8; ++i) {

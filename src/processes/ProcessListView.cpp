@@ -68,14 +68,6 @@ bool isNumeric(Col col) {
         || col == Col::Cpu || col == Col::Mem;
 }
 
-QString formatBytes(qint64 bytes) {
-    const double kb = 1024.0, mb = kb * 1024, gb = mb * 1024;
-    if (bytes >= gb) return QString::number(bytes / gb, 'f', 1) + " GB";
-    if (bytes >= mb) return QString::number(bytes / mb, 'f', 0) + " MB";
-    if (bytes >= kb) return QString::number(bytes / kb, 'f', 0) + " KB";
-    return bytes > 0 ? QString::number(bytes) + " B" : QString("—");
-}
-
 qint64 totalMemory() {
     static const qint64 total = [] {
         const long pages = sysconf(_SC_PHYS_PAGES);
@@ -148,12 +140,6 @@ void scaleFont(QFont &font, double factor) {
 QColor withAlpha(QColor color, int alpha) {
     color.setAlpha(alpha);
     return color;
-}
-
-QColor avatarColor(const QString &name) {
-    const ThemeColors &c = Theme::colors();
-    const QColor colors[] = {c.accent, c.info, c.violet, c.warm, c.good, c.rose};
-    return colors[qHash(name) % 6];
 }
 
 QColor typeColor(const QString &type) {
@@ -235,7 +221,7 @@ public:
             case Col::Name: {
                 if (kind == Kind::App) {
                     const QRectF badge(r.left(), r.center().y() - 11 + 0.5, 22, 22);
-                    const QColor tone = avatarColor(text);
+                    const QColor tone = Theme::tagColor(text);
                     p->setPen(Qt::NoPen);
                     p->setBrush(withAlpha(tone, Theme::isDark() ? 60 : 40));
                     p->drawRoundedRect(badge, 6, 6);
@@ -248,6 +234,19 @@ public:
                 }
                 if (kind == Kind::Process && first.parent().data(KindRole).toInt() == int(Kind::App)) {
                     r.setLeft(r.left() + 14); // line up under the app name
+                } else if (kind == Kind::Process) {
+                    // By process: owner-colored dot, parents in semibold.
+                    const QColor owner = Theme::ownerColor(index.siblingAtColumn(columns.indexOf(Col::User)).data().toString());
+                    const QPointF dot(r.left() + 5, r.center().y() + 0.5);
+                    p->setPen(Qt::NoPen);
+                    p->setBrush(withAlpha(owner, Theme::isDark() ? 70 : 50));
+                    p->drawEllipse(dot, 7, 7);
+                    p->setBrush(owner);
+                    p->drawEllipse(dot, 3.5, 3.5);
+                    r.setLeft(r.left() + 20);
+                    if (index.model()->hasChildren(first)) {
+                        font.setWeight(QFont::DemiBold);
+                    }
                 }
                 if (hot) {
                     font.setBold(true);
@@ -262,7 +261,8 @@ public:
                 if (text == "mixed") {
                     font.setItalic(true);
                 }
-                drawText(p, r, align, text, font, c.muted);
+                drawText(p, r, align, text, font, kind == Kind::Process && !columns.contains(Col::Type)
+                                                      ? Theme::ownerColor(text) : c.muted);
                 break;
             case Col::Procs:
             case Col::Threads:

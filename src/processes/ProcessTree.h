@@ -22,6 +22,7 @@ struct ProcessNode {
     QVector<ProcessNode> children;
 };
 
+QString formatBytes(qint64 bytes); // "450 MB"
 QString processKey(const ProcessInfo &p);
 QString appKey(const AppGroup &group);
 

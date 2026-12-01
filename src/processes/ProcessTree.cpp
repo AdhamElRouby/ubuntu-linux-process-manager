@@ -63,6 +63,14 @@ bool filterNode(ProcessNode &node, const QString &text) {
 
 } // namespace
 
+QString formatBytes(qint64 bytes) {
+    const double kb = 1024.0, mb = kb * 1024, gb = mb * 1024;
+    if (bytes >= gb) return QString::number(bytes / gb, 'f', 1) + " GB";
+    if (bytes >= mb) return QString::number(bytes / mb, 'f', 0) + " MB";
+    if (bytes >= kb) return QString::number(bytes / kb, 'f', 0) + " KB";
+    return bytes > 0 ? QString::number(bytes) + " B" : QString("—");
+}
+
 QString processKey(const ProcessInfo &p) {
     return QString("pid:%1:%2").arg(p.pid).arg(p.startTime);
 }

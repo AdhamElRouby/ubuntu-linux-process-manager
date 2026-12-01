@@ -133,7 +133,7 @@ void ProcessesTab::refresh() {
     root = filterTree(root, search_);
     const bool searching = !search_.trimmed().isEmpty();
     if (graph_) {
-        graphView_->setTree(root);
+        graphView_->setTree(root, searching);
     } else {
         listView_->setTree(root, byApp_, searching);
     }

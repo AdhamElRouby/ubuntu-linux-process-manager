@@ -15,7 +15,7 @@ class Theme : public QObject {
     Q_OBJECT
 public:
     enum class Mode { Light, Dark };
-    enum class Glyph { Search, Clear, Sun, Moon };
+    enum class Glyph { Search, Clear, Sun, Moon, Plus, Minus, Home };
 
     static Theme &instance();
     static const ThemeColors &colors();
@@ -27,6 +27,8 @@ public:
     static void loadSaved();
     static void toggle();
 
+    static QColor tagColor(const QString &name); // stable color per name
+    static QColor ownerColor(const QString &user); // root = blue, users = tag colors
     static QIcon glyph(Glyph glyph, const QColor &color, int size = 16);
     static QPixmap logo(int size, const QColor &color);
     static QIcon appIcon();
