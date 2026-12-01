@@ -42,12 +42,13 @@ lpm/
    │  └─ Alerts.h/.cpp           thresholds → notification (planned)
    │
    ├─ performance/               Performance tab + top stats bar          C
-   │  ├─ PerformanceTab.h/.cpp   graphs layout
-   │  ├─ SystemStats.h/.cpp      reads /proc/stat, meminfo, diskstats, net/dev (planned)
-   │  └─ StatsBar.h/.cpp         small bar on top of the window (planned)
+   │  ├─ PerformanceTab.h/.cpp   CPU / memory / disk / network cards + top consumers
+   │  ├─ SystemStats.h/.cpp      reads /proc/stat, meminfo, loadavg, diskstats, net/dev; 60 s history
+   │  ├─ LineChart.h/.cpp        themed QPainter line chart (no Qt Charts dependency)
+   │  └─ StatsBar.h/.cpp         CPU · MEM · LOAD · TASKS in the header; click → Performance tab
    │
    └─ activity/                  Activity tab                             C
-      └─ ActivityTab.h/.cpp      table of audit.log + filters
+      └─ ActivityTab.h/.cpp      table of audit.log + filters, updates live
 ```
 
 ## License
