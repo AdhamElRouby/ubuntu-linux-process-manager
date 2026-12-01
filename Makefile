@@ -9,7 +9,7 @@ build:
 	cmake --build build -j
 
 run: build
-	./build/lpm
+	./build/proctor
 
 clean:
 	rm -rf build
