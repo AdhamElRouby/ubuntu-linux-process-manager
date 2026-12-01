@@ -1,5 +1,6 @@
 #include "SignalCatalog.h"
 
+#include <QVector>
 #include <csignal>
 
 const QVector<SignalDefinition> &supportedSignals() {
