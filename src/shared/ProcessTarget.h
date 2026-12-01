@@ -19,6 +19,7 @@ struct ProcessTarget {
     QString displayName;
     QVector<ProcessInfo> processes;
     Kind kind = Kind::SingleProcess;
+    QString appKey;   // ApplicationGroup only: AppGroup::key (cgroup path)
 
     // Methods
     bool isGroup() const {

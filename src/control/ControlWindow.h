@@ -9,6 +9,10 @@ class QLabel;
 class QComboBox;
 class ActionController;
 class QSpinBox;
+class QDoubleSpinBox;
+class QListWidget;
+class QPushButton;
+class QVBoxLayout;
 class QTableWidget;
 class QWidget;
 struct ActionResult;
@@ -32,11 +36,16 @@ private slots:
     void pauseSelectedProcess();
     void resumeSelectedProcess();
     void applyNiceValue();
+    void addAlert();
+    void removeSelectedAlert();
 
 private:
     void buildUi();
     void renderTarget();
     void setActionsEnabled(bool enabled);
+    void buildAlertsUi(QWidget *parent, QVBoxLayout *layout);
+    void updateAlertUnits();
+    void refreshAlerts();
     std::optional<ProcessInfo> singleProcessForAction() const;
     void auditAndPresentAction(const QString &action, const ProcessInfo &process, const ActionResult &result, const QString &successAuditResult);
     void presentActionResult(const ActionResult &result);
@@ -72,4 +81,12 @@ private:
     QPushButton *pauseButton_ = nullptr;
     QPushButton *resumeButton_ = nullptr;
     QPushButton *sendSignalButton_ = nullptr;
+
+    // Alerts
+    QComboBox *alertMetricCombo_ = nullptr;
+    QDoubleSpinBox *alertThresholdSpin_ = nullptr;
+    QSpinBox *alertSustainSpin_ = nullptr;
+    QPushButton *addAlertButton_ = nullptr;
+    QListWidget *alertsList_ = nullptr;
+    QPushButton *removeAlertButton_ = nullptr;
 };

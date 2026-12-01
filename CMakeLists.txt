@@ -56,7 +56,19 @@ add_executable(proctor
     src/control/SafetyPolicy.cpp
     src/control/ActionController.h
     src/control/ActionController.cpp
+    src/alerts/AlertRule.h
+    src/alerts/AlertManager.h
+    src/alerts/AlertManager.cpp
+    src/alerts/Notifier.h
+    src/alerts/Notifier.cpp
 )
 
 target_include_directories(proctor PRIVATE src)
 target_link_libraries(proctor PRIVATE Qt6::Widgets)
+
+# Desktop notifications over D-Bus (Linux). Optional so the build still works without it.
+find_package(Qt6 QUIET COMPONENTS DBus)
+if(Qt6DBus_FOUND)
+    target_link_libraries(proctor PRIVATE Qt6::DBus)
+    target_compile_definitions(proctor PRIVATE LPM_HAVE_DBUS)
+endif()
