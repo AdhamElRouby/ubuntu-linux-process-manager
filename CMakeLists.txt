@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(lpm VERSION 0.1 LANGUAGES CXX)
+project(proctor VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,7 +8,7 @@ set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
-add_executable(lpm
+add_executable(proctor
     resources/resources.qrc
     src/main.cpp
     src/MainWindow.h
@@ -58,5 +58,5 @@ add_executable(lpm
     src/control/ActionController.cpp
 )
 
-target_include_directories(lpm PRIVATE src)
-target_link_libraries(lpm PRIVATE Qt6::Widgets)
+target_include_directories(proctor PRIVATE src)
+target_link_libraries(proctor PRIVATE Qt6::Widgets)
