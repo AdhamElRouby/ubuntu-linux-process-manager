@@ -5,7 +5,6 @@
 
 #include <QHash>
 #include <QPointer>
-#include <QVector>
 #include <QWidget>
 
 class QAction;
@@ -15,9 +14,7 @@ class QStackedWidget;
 class ProcessListView;
 class ProcessGraphView;
 
-// TODO: use B's ControlWindow once implemented.
-class TargetPreviewDialog;
-using ControlDialog = TargetPreviewDialog;
+class ControlWindow;
 
 // Part A: search, toggles, list/graph views.
 class ProcessesTab : public QWidget {
@@ -48,5 +45,5 @@ private:
     QStackedWidget *stack_ = nullptr;
     ProcessListView *listView_ = nullptr;
     ProcessGraphView *graphView_ = nullptr;
-    QHash<QString, QPointer<ControlDialog>> windows_; // node key -> open window
+    QHash<QString, QPointer<ControlWindow>> windows_; // node key -> open window
 };

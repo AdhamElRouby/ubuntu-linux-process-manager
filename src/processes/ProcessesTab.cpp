@@ -3,7 +3,7 @@
 #include "processes/ProcessGraphView.h"
 #include "processes/ProcessListView.h"
 #include "processes/ProcessTree.h"
-#include "processes/TargetPreviewDialog.h"
+#include "control/ControlWindow.h"
 #include "shared/Theme.h"
 
 #include <QAction>
@@ -178,7 +178,7 @@ bool ProcessesTab::findTarget(const QString &key, ProcessTarget &target) const {
 }
 
 void ProcessesTab::openTarget(const QString &key) {
-    if (QPointer<ControlDialog> existing = windows_.value(key)) {
+    if (QPointer<ControlWindow> existing = windows_.value(key)) {
         existing->raise();
         existing->activateWindow();
         return;
@@ -187,7 +187,7 @@ void ProcessesTab::openTarget(const QString &key) {
     if (!findTarget(key, target)) {
         return;
     }
-    auto *window = new ControlDialog(target, this);
+    auto *window = new ControlWindow(target, this);
     window->setAttribute(Qt::WA_DeleteOnClose);
     windows_.insert(key, window);
     window->show();
