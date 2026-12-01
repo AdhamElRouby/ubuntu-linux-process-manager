@@ -85,7 +85,6 @@ private:
     // Alerts
     QComboBox *alertMetricCombo_ = nullptr;
     QDoubleSpinBox *alertThresholdSpin_ = nullptr;
-    QSpinBox *alertSustainSpin_ = nullptr;
     QPushButton *addAlertButton_ = nullptr;
     QListWidget *alertsList_ = nullptr;
     QPushButton *removeAlertButton_ = nullptr;

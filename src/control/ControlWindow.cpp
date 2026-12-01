@@ -369,7 +369,6 @@ void ControlWindow::setActionsEnabled(bool enabled) {
         (!target_.isGroup() || !target_.appKey.isEmpty());
     alertMetricCombo_->setEnabled(alertable);
     alertThresholdSpin_->setEnabled(alertable);
-    alertSustainSpin_->setEnabled(alertable);
     addAlertButton_->setEnabled(alertable);
 }
 
@@ -382,17 +381,11 @@ void ControlWindow::buildAlertsUi(QWidget *parent, QVBoxLayout *layout) {
     alertMetricCombo_->addItem("CPU", int(AlertRule::Metric::Cpu));
     alertMetricCombo_->addItem("Memory", int(AlertRule::Metric::Memory));
     alertThresholdSpin_ = new QDoubleSpinBox(group);
-    alertSustainSpin_ = new QSpinBox(group);
-    alertSustainSpin_->setRange(1, 3600);
-    alertSustainSpin_->setValue(5);
-    alertSustainSpin_->setSuffix(" s");
     addAlertButton_ = new QPushButton("Add alert", group);
     row->addWidget(new QLabel("Notify when", group));
     row->addWidget(alertMetricCombo_);
     row->addWidget(new QLabel("is above", group));
     row->addWidget(alertThresholdSpin_);
-    row->addWidget(new QLabel("for", group));
-    row->addWidget(alertSustainSpin_);
     row->addWidget(addAlertButton_);
     row->addStretch();
     groupLayout->addLayout(row);
@@ -457,7 +450,6 @@ void ControlWindow::addAlert() {
     rule.threshold = rule.metric == AlertRule::Metric::Cpu
         ? alertThresholdSpin_->value()
         : alertThresholdSpin_->value() * kBytesPerMiB;
-    rule.sustainSec = alertSustainSpin_->value();
     AlertManager::instance().addRule(rule);   // ruleAdded -> refreshAlerts()
 }
 
@@ -478,7 +470,7 @@ void ControlWindow::refreshAlerts() {
             ? QString::number(rule.threshold, 'f', 1) + " %"
             : QString::number(rule.threshold / kBytesPerMiB, 'f', 0) + " MiB";
         auto *item = new QListWidgetItem(
-            QString("%1 above %2 for %3 s").arg(metric, threshold).arg(rule.sustainSec), alertsList_);
+            QString("%1 above %2").arg(metric, threshold), alertsList_);
         item->setData(Qt::UserRole, rule.id);
     }
     if (rules.isEmpty()) {

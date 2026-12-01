@@ -19,9 +19,8 @@ struct AlertRule {
     // Condition
     Metric   metric = Metric::Cpu;
     double   threshold = 0.0;       // CPU: percent · Memory: bytes
-    int      sustainSec = 5;        // must stay above this long
 
     // Runtime state (updated by AlertManager every tick)
-    int      secondsAbove = 0;      // counter toward sustainSec
+    int      secondsAbove = 0;      // counter toward AlertManager::kSustainSec
     bool     fired = false;         // true until value drops below the re-arm level
 };

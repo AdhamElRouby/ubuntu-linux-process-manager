@@ -105,7 +105,7 @@ void AlertManager::onProcessesUpdated(const QVector<ProcessInfo> &snapshot) {
 void AlertManager::evaluate(AlertRule &rule, double value) {
     if (!rule.fired) {
         if (value > rule.threshold) {
-            if (++rule.secondsAbove >= rule.sustainSec) {
+            if (++rule.secondsAbove >= kSustainSec) {
                 rule.fired = true;                      // notify once per episode
                 emit alertTriggered(rule, value);
             }

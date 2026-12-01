@@ -1,4 +1,5 @@
 #include "alerts/Notifier.h"
+#include "alerts/AlertManager.h"
 #include "shared/AuditLog.h"
 
 #include <QApplication>
@@ -33,7 +34,7 @@ QString Notifier::describe(const AlertRule &rule, double value) {
     return QString("%1 %2 > %3 for %4 s")
         .arg(metric, formatValue(rule.metric, value),
              formatValue(rule.metric, rule.threshold))
-        .arg(rule.sustainSec);
+        .arg(AlertManager::kSustainSec);
 }
 
 void Notifier::notify(const AlertRule &rule, double value) {

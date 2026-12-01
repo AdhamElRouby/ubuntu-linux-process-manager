@@ -14,6 +14,8 @@ class AlertManager : public QObject {
 public:
     static AlertManager &instance();
 
+    // Value must stay above the threshold this long before an alert fires.
+    static constexpr int kSustainSec = 5;
     // Re-arm once the value drops below this fraction of the threshold.
     static constexpr double kRearmRatio = 0.9;
 
