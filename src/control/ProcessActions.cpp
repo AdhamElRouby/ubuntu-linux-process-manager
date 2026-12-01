@@ -181,14 +181,16 @@ std::unique_ptr<VerifiedProcess> ProcessActions::openVerified(
     int identityError = 0;
     if (!readProcessIdentity(expected.pid, &actualName, &actualStartTime, &identityError)) {
         if (errorMessage) {
-            *errorMessage = QString("Could not verify PID %1: %2")
-            .arg(expected.pid).arg(QString::fromLocal8Bit(std::strerror(identityError)));
+            *errorMessage = QString("Process identity verification failed for PID %1: %2")
+                                .arg(expected.pid)
+                                .arg(QString::fromLocal8Bit(std::strerror(identityError)));
         }
         return nullptr;
     }
     if (actualStartTime != expected.startTime || actualName != expected.name) {
         if (errorMessage) {
-            *errorMessage = "The PID no longer matches the selected process. No signal was sent.";
+            *errorMessage = "Process identity verification failed: the PID no longer matches "
+                            "the selected process. No signal was sent.";
         }
         return nullptr;
     }
@@ -219,7 +221,7 @@ bool ProcessActions::isExpectedProcess(const ProcessInfo &expected, QString *err
     QString actualName;
     quint64 actualStartTime = 0;
     if (!readProcessIdentity(expected.pid, &actualName, &actualStartTime, errorNumber)) {
-        *errorMessage = QString("Could not verify PID %1: %2")
+        *errorMessage = QString("Process identity verification failed for PID %1: %2")
             .arg(expected.pid)
             .arg(QString::fromLocal8Bit(std::strerror(*errorNumber)));
         return false;
@@ -227,7 +229,7 @@ bool ProcessActions::isExpectedProcess(const ProcessInfo &expected, QString *err
 
     if (actualStartTime != expected.startTime || actualName != expected.name) {
         *errorMessage = QString(
-            "PID %1 no longer matches the selected process identity. "
+            "Process identity verification failed: PID %1 no longer matches the selected process. "
             "No action was taken.").arg(expected.pid);
         *errorNumber = 0;
         return false;
@@ -265,8 +267,35 @@ ActionResult ProcessActions::changeNice(const ProcessInfo &expected, int niceVal
     if (::setpriority(PRIO_PROCESS, static_cast<id_t>(expected.pid), niceValue) < 0) {
         return failure("Changing the nice value", errno);
     }
+
+    // -1 is a valid nice value. Clear errno to distinguish it from getpriority
+    // failing, and do not turn a successful setpriority into a false failure.
+    errno = 0;
+    const int actualNice = ::getpriority(PRIO_PROCESS,
+                                         static_cast<id_t>(expected.pid));
+    const int readError = errno;
+    if (actualNice == -1 && readError != 0) {
+        return {
+            true, 0,
+            QString("The nice change to %1 was accepted for PID %2, but the result "
+                    "could not be read back: %3").arg(niceValue).arg(expected.pid).arg(QString::fromLocal8Bit(std::strerror(readError)))
+        };
+    }
+
+    // getpriority() uses a numeric PID too. Recheck before reporting that value
+    // as belonging to the originally selected process.
+    QString postCheckMessage;
+    int postCheckError = 0;
+    if (!isExpectedProcess(expected, &postCheckMessage, &postCheckError)) {
+        return {
+            true, 0,
+            QString("The nice change was accepted, but the selected process could "
+                    "not be re-verified afterward: %1").arg(postCheckMessage)
+        };
+    }
+
     return {
         true, 0,
-        QString("Nice value for PID %1 was set to %2.").arg(expected.pid).arg(niceValue)
+        QString("Nice value for PID %1 is now %2.").arg(expected.pid).arg(actualNice)
     };
 }

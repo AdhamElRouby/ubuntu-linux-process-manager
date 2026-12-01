@@ -46,8 +46,11 @@ bool ActionController::startStop(const ProcessTarget &target, int timeoutMs) {
         QString openError;
         std::unique_ptr<VerifiedProcess> handle = ProcessActions::openVerified(snapshot, &openError);
         if (!handle) {
-            results_ << QString("PID %1 (%2): %3").arg(snapshot.pid).arg(snapshot.name, openError);
-            record("stop", snapshot, openError);
+            const QString result = QString("Process identity/open verification failed: %1")
+                                       .arg(openError);
+            results_ << QString("PID %1 (%2): %3")
+                            .arg(snapshot.pid).arg(snapshot.name, result);
+            record("stop", snapshot, result);
             continue;
         }
 
@@ -80,15 +83,24 @@ void ActionController::termTimeout() {
         QString error;
         const ProcessInfo &snapshot = pending.process->snapshot();
         if (!pending.process->checkAlive(&alive, &error)) {
-            results_ << QString("PID %1 (%2): could not check exit: %3").arg(snapshot.pid).arg(snapshot.name, error);
+            const QString result = QString(
+                "Failed to verify exit after SIGTERM; escalation was not attempted: %1").arg(error);
+            results_ << QString("PID %1 (%2): %3").arg(snapshot.pid).arg(snapshot.name, result);
+            record("stop", snapshot, result);
             // An unknown state is not evidence that escalation is safe.
             continue;
         }
         if (!alive) {
-            results_ << QString("PID %1 (%2): exited after SIGTERM").arg(snapshot.pid).arg(snapshot.name);
+            const QString result = "Process exited after SIGTERM";
+            results_ << QString("PID %1 (%2): %3").arg(snapshot.pid).arg(snapshot.name, result);
+            record("stop", snapshot, result);
             continue;
         }
 
+        const QString result =
+            "SIGTERM accepted; process remains running after timeout; awaiting escalation choice";
+        results_ << QString("PID %1 (%2): %3").arg(snapshot.pid).arg(snapshot.name, result);
+        record("stop", snapshot, result);
         list << QString("%1 (PID %2)").arg(snapshot.name).arg(snapshot.pid);
         stillAlive.push_back(Pending{std::move(pending.process)});
     }
@@ -112,14 +124,17 @@ void ActionController::answerEscalation(bool sendKill) {
     for (Pending &pending : waiting_) {
         const ProcessInfo &snapshot = pending.process->snapshot();
         if (!sendKill) {
-            const QString result = "SIGTERM accepted; still running after timeout; escalation declined";
+            const QString result =
+                "Cancelled: process is still running; SIGKILL escalation was declined";
             results_ << QString("PID %1 (%2): escalation declined").arg(snapshot.pid).arg(snapshot.name);
             record("stop", snapshot, result);
             continue;
         }
 
         const ActionResult killed = pending.process->sendSignal(SIGKILL);
-        const QString result = killed.success ? "SIGKILL accepted after TERM timeout" : killed.message;
+        const QString result = killed.success
+            ? "SIGKILL accepted after TERM timeout"
+            : QString("SIGKILL failed: %1").arg(killed.message);
         results_ << QString("PID %1 (%2): %3").arg(snapshot.pid).arg(snapshot.name, result);
         record("force-kill", snapshot, result);
     }

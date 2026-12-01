@@ -426,7 +426,8 @@ void ControlWindow::sendSelectedSignal() {
     if (signal == SIGKILL) {
         const SafetyFinding finding = SafetyPolicy::inspectForForceKill(*process, ::getpid());
         if (finding.blocked) {
-            auditAndPresentAction("signal", *process, {false, 0, finding.reason}, finding.reason);
+            const QString blockedMessage = "Blocked: " + finding.reason;
+            auditAndPresentAction("signal", *process, {false, 0, blockedMessage}, blockedMessage);
             return;
         }
 
@@ -485,7 +486,8 @@ void ControlWindow::forceKillSelectedProcess() {
 
     const SafetyFinding finding = SafetyPolicy::inspectForForceKill(*process, ::getpid());
     if (finding.blocked) {
-        auditAndPresentAction("force-kill", *process, {false, 0, finding.reason}, finding.reason);
+        const QString blockedMessage = "Blocked: " + finding.reason;
+        auditAndPresentAction("force-kill", *process, {false, 0, blockedMessage}, blockedMessage);
         return;
     }
 
@@ -529,5 +531,5 @@ void ControlWindow::applyNiceValue() {
     }
     const int requestedNice = niceSpin_->value();
     const ActionResult result = ProcessActions::changeNice(*process, requestedNice);
-    auditAndPresentAction("renice", *process, result, QString("nice=%1").arg(requestedNice));
+    auditAndPresentAction("renice", *process, result, result.message);
 }
