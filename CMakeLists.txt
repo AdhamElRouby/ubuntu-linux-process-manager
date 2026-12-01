@@ -19,6 +19,7 @@ add_executable(lpm
     src/processes/ProcessesTab.cpp
     src/control/ControlWindow.h
     src/control/ControlWindow.cpp
+    src/control/SignalCatalog.h
     src/performance/PerformanceTab.h
     src/performance/PerformanceTab.cpp
     src/activity/ActivityTab.h

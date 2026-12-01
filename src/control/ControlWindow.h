@@ -24,7 +24,7 @@ public:
 private:
     void buildUi();
     void renderTarget();
-    void setActionEnabled(bool enabled);
+    void setActionsEnabled(bool enabled);
 
     static QString stateDescription(char state);
     static QString formatBytes(qint64 bytes);
