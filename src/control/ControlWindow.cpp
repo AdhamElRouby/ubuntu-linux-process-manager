@@ -164,3 +164,11 @@ void ControlWindow::buildUi() {
 
     setActionsEnabled(false);
 }
+
+// TODO(Ahmed): placeholder so the build links — replace with the real implementation.
+void ControlWindow::renderTarget() {}
+
+// TODO(Ahmed): placeholder so the build links — replace with the real implementation.
+void ControlWindow::setActionsEnabled(bool enabled) {
+    Q_UNUSED(enabled);
+}
