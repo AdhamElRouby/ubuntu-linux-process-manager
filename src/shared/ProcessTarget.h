@@ -21,11 +21,11 @@ struct ProcessTarget {
     Kind kind = Kind::SingleProcess;
 
     // Methods
-    bool isGroup() {
+    bool isGroup() const {
         return kind == Kind::ApplicationGroup;
     }
 
-    bool isValid() {
+    bool isValid() const {
         if (displayName.trimmed().isEmpty() || processes.isEmpty()) {
             return false;
         }
