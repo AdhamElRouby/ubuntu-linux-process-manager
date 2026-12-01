@@ -2,6 +2,8 @@
 #include "shared/AuditLog.h"
 
 #include <QApplication>
+#include <QDebug>
+#include <QMainWindow>
 #include <QMessageBox>
 #include <QProcess>
 #include <QSystemTrayIcon>
@@ -54,13 +56,18 @@ bool Notifier::notifyDBus(const QString &title, const QString &body) {
                          "org.freedesktop.Notifications",
                          QDBusConnection::sessionBus());
     if (!iface.isValid()) {
+        qWarning() << "Notifier: D-Bus notifications unavailable:" << iface.lastError().message();
         return false;
     }
     // Notify(app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout)
     QDBusReply<uint> reply = iface.call("Notify", QString("Proctor"), uint(0),
                                         QString("dialog-warning"), title, body,
                                         QStringList(), QVariantMap(), int(-1));
-    return reply.isValid();
+    if (!reply.isValid()) {
+        qWarning() << "Notifier: D-Bus Notify failed:" << reply.error().message();
+        return false;
+    }
+    return true;
 #else
     Q_UNUSED(title);
     Q_UNUSED(body);
@@ -88,7 +95,20 @@ void Notifier::notifyFallback(const QString &title, const QString &body) {
         return;
     }
     // Last resort: a non-blocking in-app message.
-    auto *box = new QMessageBox(QMessageBox::Warning, title, body, QMessageBox::Ok);
+    // Parent it to the main window and allow only "close": a fixed-size box that
+    // gets maximized breaks the Wayland protocol and kills the app.
+    QWidget *parent = nullptr;
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        if (qobject_cast<QMainWindow *>(w)) {
+            parent = w;
+            break;
+        }
+    }
+    auto *box = new QMessageBox(QMessageBox::Warning, "Proctor alert", title,
+                                QMessageBox::Ok, parent);
+    box->setInformativeText(body);
+    box->setWindowFlags(Qt::Dialog | Qt::CustomizeWindowHint |
+                        Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
     box->setAttribute(Qt::WA_DeleteOnClose);
     box->setModal(false);
     box->show();
