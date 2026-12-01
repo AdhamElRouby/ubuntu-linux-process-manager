@@ -6,6 +6,8 @@
 #include "processes/ProcessMonitor.h"
 #include "processes/ProcessesTab.h"
 #include "performance/PerformanceTab.h"
+#include "performance/StatsBar.h"
+#include "performance/SystemStats.h"
 #include "activity/ActivityTab.h"
 #include "shared/Theme.h"
 
@@ -17,8 +19,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     auto *processesTab = new ProcessesTab;
     connect(monitor_, &ProcessMonitor::processesUpdated,
             processesTab, &ProcessesTab::updateProcesses);
+    systemStats_ = new SystemStats(this);
+    connect(monitor_, &ProcessMonitor::processesUpdated,
+            systemStats_, &SystemStats::update);
 
-    // Header: brand on the left, tabs in the middle, theme toggle on the right.
+    // Header: brand on the left, tabs in the middle, stats bar + theme toggle on the right.
     auto *brand = new QWidget;
     auto *brandRow = new QHBoxLayout(brand);
     brandRow->setContentsMargins(18, 0, 14, 0);
@@ -32,6 +37,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     auto *toggleBox = new QWidget;
     auto *toggleRow = new QHBoxLayout(toggleBox);
     toggleRow->setContentsMargins(0, 0, 14, 0);
+    toggleRow->setSpacing(14);
+    auto *statsBar = new StatsBar(systemStats_);
+    toggleRow->addWidget(statsBar);
     auto *toggle = new QToolButton;
     toggle->setObjectName("themeToggle");
     toggle->setIconSize(QSize(18, 18));
@@ -44,9 +52,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     tabs->setCornerWidget(brand, Qt::TopLeftCorner);
     tabs->setCornerWidget(toggleBox, Qt::TopRightCorner);
     tabs->addTab(processesTab, "Processes");
-    tabs->addTab(new PerformanceTab, "Performance");
+    auto *performanceTab = new PerformanceTab(systemStats_);
+    tabs->addTab(performanceTab, "Performance");
     tabs->addTab(new ActivityTab, "Activity");
     setCentralWidget(tabs);
+    connect(statsBar, &StatsBar::clicked, tabs, [tabs, performanceTab] {
+        tabs->setCurrentWidget(performanceTab);
+    });
 
     auto applyTheme = [logo, toggle] {
         const ThemeColors &c = Theme::colors();

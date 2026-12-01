@@ -42,6 +42,12 @@ add_executable(lpm
     src/control/SignalCatalog.cpp
     src/performance/PerformanceTab.h
     src/performance/PerformanceTab.cpp
+    src/performance/SystemStats.h
+    src/performance/SystemStats.cpp
+    src/performance/LineChart.h
+    src/performance/LineChart.cpp
+    src/performance/StatsBar.h
+    src/performance/StatsBar.cpp
     src/activity/ActivityTab.h
     src/activity/ActivityTab.cpp
 )
