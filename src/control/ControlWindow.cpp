@@ -98,6 +98,7 @@ void ControlWindow::buildUi() {
     auto *membersLayout = new QVBoxLayout(membersGroup);
 
     membersTable_ = new QTableWidget(membersGroup);
+    membersTable_->setMinimumHeight(160);
     membersTable_->setColumnCount(5);
     membersTable_->setHorizontalHeaderLabels({
         "PID", "Name", "CPU %", "Memory", "State"
@@ -163,4 +164,136 @@ void ControlWindow::buildUi() {
     mainLayout->addWidget(buttons);
 
     setActionsEnabled(false);
+}
+
+void ControlWindow::setTarget(ProcessTarget target) {
+    target_ = std::move(target);
+    targetExited_ = false;
+    renderTarget();
+}
+
+void ControlWindow::markTargetExited() {
+    targetExited_ = true;
+    statusLabel_->setText(
+        "This target is no longer running. The values below are the last "
+        "known snapshot.");
+    setActionsEnabled(false);
+}
+
+void ControlWindow::renderTarget() {
+    if (!target_.isValid()) {
+        setWindowTitle("Invalid process target - LPM");
+        titleLabel_->setText("Invalid process target");
+        statusLabel_->setText(
+            "The control window received an empty or inconsistent target.\n"
+            "The information displayed might be irrelevant."
+        );
+        setActionsEnabled(false);
+        return;
+    }
+
+    const bool group = target_.isGroup();
+    const ProcessInfo &first = target_.processes.first();
+
+    setWindowTitle(target_.displayName + " - LPM Control");
+    titleLabel_->setText(target_.displayName);
+    statusLabel_->setText("...");
+    scopeValue_->setText(group ? "Application group" : "Single process");
+    nameValue_->setText(target_.displayName);
+
+    size_t numOfProcesses = target_.processes.size();
+
+    // The member table is useful for groups and unnecessary for one process.
+    QGroupBox *membersGroup = qobject_cast<QGroupBox *>(membersTable_->parentWidget());
+    membersGroup->setVisible(group);
+    membersTable_->setRowCount(group ? numOfProcesses : 0);
+
+    if (group) {
+        double totalCpu = 0.0;
+        qint64 totalMemory = 0;
+        bool sameOwner = true;
+        bool sameCgroup = true;
+
+        for (const ProcessInfo &process : target_.processes) {
+            totalCpu += process.cpu;
+            totalMemory += process.mem;
+            sameOwner = sameOwner && process.user == first.user;
+            sameCgroup = sameCgroup && process.cgroup == first.cgroup;
+        }
+
+        pidValue_->setText(QString("%1 member processes").arg(numOfProcesses));
+        ppidValue_->setText("Multiple");
+        ownerValue_->setText(sameOwner && !first.user.isEmpty() ? first.user : "Multiple");
+        stateValue_->setText("See member list");
+        cpuValue_->setText(QString::number(totalCpu, 'f', 1) + " % total");
+        memoryValue_->setText(formatBytes(totalMemory) + " total");
+        niceValue_->setText("See member list");
+        niceSpin_->setValue(first.nice);
+        commandValue_->setText("Multiple process command lines");
+        cgroupValue_->setText(
+            sameCgroup && !first.cgroup.isEmpty()
+            ? first.cgroup
+            : "Multiple or unavailable cgroups"
+        );
+        startTimeValue_->setText("Multiple");
+
+        for (size_t row = 0; row < numOfProcesses; ++row) {
+            const ProcessInfo &process = target_.processes.at(row);
+            membersTable_->setItem(row, 0, new QTableWidgetItem(QString::number(process.pid)));
+            membersTable_->setItem(row, 1, new QTableWidgetItem(process.name));
+            membersTable_->setItem(row, 2, new QTableWidgetItem(QString::number(process.cpu, 'f', 1)));
+            membersTable_->setItem(row, 3, new QTableWidgetItem(formatBytes(process.mem)));
+            membersTable_->setItem(row, 4, new QTableWidgetItem(stateDescription(process.state)));
+        }
+    } else {
+        pidValue_->setText(QString::number(first.pid));
+        ppidValue_->setText(QString::number(first.ppid));
+        ownerValue_->setText(first.user.isEmpty() ? "Unknown" : first.user);
+        stateValue_->setText(stateDescription(first.state));
+        cpuValue_->setText(QString::number(first.cpu, 'f', 1) + " %");
+        memoryValue_->setText(formatBytes(first.mem));
+        niceValue_->setText(QString::number(first.nice));
+        niceSpin_->setValue(first.nice);
+        commandValue_->setText(first.cmdline.isEmpty() ? "Unavailable" : first.cmdline);
+        cgroupValue_->setText(first.cgroup.isEmpty() ? "Unavailable" : first.cgroup);
+        startTimeValue_->setText(QString::number(first.startTime));
+    }
+}
+
+void ControlWindow::setActionsEnabled(bool enabled) {
+    niceSpin_->setEnabled(enabled);
+    signalCombo_->setEnabled(enabled);
+    applyNiceButton_->setEnabled(enabled);
+    stopButton_->setEnabled(enabled);
+    forceKillButton_->setEnabled(enabled);
+    pauseButton_->setEnabled(enabled);
+    resumeButton_->setEnabled(enabled);
+    sendSignalButton_->setEnabled(enabled);
+}
+
+QString ControlWindow::stateDescription(char state) {
+    switch (state) {
+        case 'R': return "R - running or runnable";
+        case 'S': return "S - interruptible sleep";
+        case 'D': return "D - uninterruptible sleep";
+        case 'T': return "T - stopped";
+        case 't': return "t - tracing stop";
+        case 'Z': return "Z - zombie";
+        case 'I': return "I - idle kernel thread";
+        default: return QString("%1 - unknown").arg(QChar::fromLatin1(state));
+    }
+}
+
+QString ControlWindow::formatBytes(qint64 bytes) {
+    static const char *units[] = {"B", "KiB", "MiB", "GiB", "TiB"};
+
+    double value = static_cast<double>(bytes);
+    int unit = 0;
+    while (value >= 1024.0 && unit < 4) {
+        value /= 1024.0;
+        ++unit;
+    }
+
+    const int decimals = unit == 0 ? 0 : 1;
+    return QString("%1 %2").arg(value, 0, 'f', decimals).arg(units[unit]);
 }
