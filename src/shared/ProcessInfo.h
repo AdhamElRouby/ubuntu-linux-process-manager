@@ -15,5 +15,6 @@ struct ProcessInfo {
     double   cpu = 0.0;     // CPU usage in %
     qint64   mem = 0;       // resident memory (RSS) in bytes
     int      nice = 0;      // -20 .. 19
+    int      threads = 0;   // number of threads
     quint64  startTime = 0; // start time in clock ticks (for PID-reuse check)
 };

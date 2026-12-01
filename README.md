@@ -1,24 +1,16 @@
-# LPM — Linux Process Manager
+# Proctor: Your Linux Process Manager for Ubuntu Distribution
 
-C++17 / Qt 6 desktop app.
+Proctor is a desktop process manager for Ubuntu with three tabs: Processes (a live list or graph of processes, by app or by process, with search), Performance (live CPU, memory, disk and network graphs) and Activity (a filterable log of every action taken). Double-click any process to stop it, pause it or change its priority, and Proctor will warn you before you touch anything important.
 
 ## 1. Install (Ubuntu)
 ```bash
 sudo apt install build-essential cmake qt6-base-dev
 ```
 
-## 2. Build
+## 2. Build & run
 ```bash
-cmake -S . -B build
-cmake --build build
+make run
 ```
-
-## 3. Run
-```bash
-./build/lpm
-```
-
-**Shortcut:** `make` (build) · `make run` (build + run) · `make clean`
 
 ## Project structure
 Files marked *(planned)* don't exist yet — create them in that place.
