@@ -5,14 +5,24 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
-// Minimal working version — Part C can extend it (rotation, more fields, ...).
-void auditWrite(const QString &action, int pid, const QString &name, const QString &result) {
+bool auditWrite(const QString &action,
+                int pid,
+                const QString &name,
+                const QString &result,
+                QString *errorMessage) {
     const QString dir = QDir::homePath() + "/.local/share/lpm";
-    QDir().mkpath(dir);
+    if (!QDir().mkpath(dir) && !QDir(dir).exists()) {
+        if (errorMessage)
+            *errorMessage = QString("Could not create audit directory: %1").arg(dir);
+        return false;
+    }
 
     QFile file(dir + "/audit.log");
-    if (!file.open(QIODevice::Append | QIODevice::Text))
-        return;
+    if (!file.open(QIODevice::Append | QIODevice::Text)) {
+        if (errorMessage)
+            *errorMessage = file.errorString();
+        return false;
+    }
 
     QJsonObject entry{
         {"time",   QDateTime::currentDateTime().toString(Qt::ISODate)},
@@ -22,5 +32,26 @@ void auditWrite(const QString &action, int pid, const QString &name, const QStri
         {"name",   name},
         {"result", result},
     };
-    file.write(QJsonDocument(entry).toJson(QJsonDocument::Compact) + "\n");
+    const QByteArray line = QJsonDocument(entry).toJson(QJsonDocument::Compact) + "\n";
+    qint64 written = 0;
+    while (written < line.size()) {
+        const qint64 count = file.write(line.constData() + written,
+                                        line.size() - written);
+        if (count <= 0) {
+            if (errorMessage)
+                *errorMessage = file.errorString();
+            return false;
+        }
+        written += count;
+    }
+
+    if (!file.flush()) {
+        if (errorMessage)
+            *errorMessage = file.errorString();
+        return false;
+    }
+
+    if (errorMessage)
+        errorMessage->clear();
+    return true;
 }

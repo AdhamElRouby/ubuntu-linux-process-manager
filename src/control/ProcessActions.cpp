@@ -3,6 +3,7 @@
 #include "SignalCatalog.h"
 
 #include <QByteArray>
+#include <QList>
 
 #include <cerrno>
 #include <csignal>
@@ -48,7 +49,7 @@ ActionResult refused(const QString &message) {
     return {false, 0, message};
 }
 
-bool readStartTime(pid_t pid, quint64 *startTime, int *errorNumber) {
+bool readProcessIdentity(pid_t pid, QString *name, quint64 *startTime, int *errorNumber) {
     const QByteArray path = QString("/proc/%1/stat").arg(pid).toLocal8Bit();
     const int fd = ::open(path.constData(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
@@ -68,11 +69,14 @@ bool readStartTime(pid_t pid, quint64 *startTime, int *errorNumber) {
         return false;
     }
     const QByteArray data(buffer, static_cast<qsizetype>(bytesRead));
+    const qsizetype openParen = data.indexOf('(');
     const qsizetype closeParen = data.lastIndexOf(')');
-    if (closeParen < 0 || closeParen + 1 >= data.size()) {
+    if (openParen < 0 || closeParen <= openParen || closeParen + 1 >= data.size()) {
         *errorNumber = EIO;
         return false;
     }
+
+    *name = QString::fromUtf8(data.mid(openParen + 1, closeParen - openParen - 1));
 
     const QList<QByteArray> fields =
         data.mid(closeParen + 1).simplified().split(' ');
@@ -117,17 +121,22 @@ bool ProcessActions::isExpectedProcess(const ProcessInfo &expected, QString *err
         return false;
     }
 
+    QString actualName;
     quint64 actualStartTime = 0;
-    if (!readStartTime(expected.pid, &actualStartTime, errorNumber)) {
+    if (!readProcessIdentity(expected.pid, &actualName, &actualStartTime, errorNumber)) {
         *errorMessage = QString("Could not verify PID %1: %2")
             .arg(expected.pid)
             .arg(QString::fromLocal8Bit(std::strerror(*errorNumber)));
         return false;
     }
 
-    if (actualStartTime != expected.startTime) {
+    // starttime is measured in clock ticks, so it is not a globally unique
+    // process token. Checking comm as well makes accidental PID-reuse matches
+    // less likely, but only a pidfd retained from the original observation
+    // could provide an exact reference across that earlier snapshot boundary.
+    if (actualStartTime != expected.startTime || actualName != expected.name) {
         *errorMessage = QString(
-            "PID %1 no longer refers to the process that was selected. "
+            "PID %1 no longer matches the selected process identity. "
             "No action was taken.").arg(expected.pid);
         *errorNumber = 0;
         return false;
@@ -154,12 +163,16 @@ ActionResult ProcessActions::sendSignal(const ProcessInfo &expected, int signal)
         return failure("Opening a pidfd", errno);
     }
     FileDescriptor pidfd(static_cast<int>(rawFd));
+    QString actualName;
     quint64 actualStartTime = 0;
     int identityError = 0;
-    if (!readStartTime(expected.pid, &actualStartTime, &identityError)) {
+    if (!readProcessIdentity(expected.pid, &actualName, &actualStartTime, &identityError)) {
         return failure("Verifying the selected process", identityError);
     }
-    if (actualStartTime != expected.startTime) {
+    // this guards the selected snapshot using both fields available in
+    // ProcessInfo. Once the pidfd is open, later PID reuse cannot redirect the
+    // signal; the snapshot-to-pidfd comparison still has starttime granularity.
+    if (actualStartTime != expected.startTime || actualName != expected.name) {
         return refused("This PID now belongs to a different process. No signal was sent.");
     }
 

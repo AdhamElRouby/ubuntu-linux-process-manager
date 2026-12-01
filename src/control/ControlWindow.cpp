@@ -1,6 +1,9 @@
 #include "ControlWindow.h"
 #include "SignalCatalog.h"
+#include "ProcessActions.h"
+#include "shared/AuditLog.h"
 
+#include <QMessageBox>
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -16,6 +19,8 @@
 #include <QTableWidgetItem>
 #include <QVBoxLayout>
 
+#include <csignal>
+#include <unistd.h>
 #include <utility>
 
 namespace {
@@ -163,14 +168,33 @@ void ControlWindow::buildUi() {
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     mainLayout->addWidget(buttons);
 
+    connect(sendSignalButton_, &QPushButton::clicked,
+        this, &ControlWindow::sendSelectedSignal);
+    connect(stopButton_, &QPushButton::clicked,
+            this, &ControlWindow::stopSelectedProcess);
+    connect(forceKillButton_, &QPushButton::clicked,
+            this, &ControlWindow::forceKillSelectedProcess);
+    connect(pauseButton_, &QPushButton::clicked,
+            this, &ControlWindow::pauseSelectedProcess);
+    connect(resumeButton_, &QPushButton::clicked,
+            this, &ControlWindow::resumeSelectedProcess);
+    connect(applyNiceButton_, &QPushButton::clicked,
+            this, &ControlWindow::applyNiceValue);
+
     setActionsEnabled(false);
 }
 
 void ControlWindow::setTarget(ProcessTarget target) {
+    if (!target.isValid()) {
+        markTargetExited();
+        return;
+    }
+
     target_ = std::move(target);
     targetExited_ = false;
     renderTarget();
 }
+
 
 void ControlWindow::markTargetExited() {
     targetExited_ = true;
@@ -228,7 +252,8 @@ void ControlWindow::renderTarget() {
         cpuValue_->setText(QString::number(totalCpu, 'f', 1) + " % total");
         memoryValue_->setText(formatBytes(totalMemory) + " total");
         niceValue_->setText("See member list");
-        niceSpin_->setValue(first.nice);
+        if (!niceSpin_->hasFocus())
+            niceSpin_->setValue(first.nice);
         commandValue_->setText("Multiple process command lines");
         cgroupValue_->setText(
             sameCgroup && !first.cgroup.isEmpty()
@@ -253,11 +278,14 @@ void ControlWindow::renderTarget() {
         cpuValue_->setText(QString::number(first.cpu, 'f', 1) + " %");
         memoryValue_->setText(formatBytes(first.mem));
         niceValue_->setText(QString::number(first.nice));
-        niceSpin_->setValue(first.nice);
+        if (!niceSpin_->hasFocus())
+            niceSpin_->setValue(first.nice);
         commandValue_->setText(first.cmdline.isEmpty() ? "Unavailable" : first.cmdline);
         cgroupValue_->setText(first.cgroup.isEmpty() ? "Unavailable" : first.cgroup);
         startTimeValue_->setText(QString::number(first.startTime));
     }
+
+    setActionsEnabled(target_.isValid() && !targetExited_ && !group);
 }
 
 void ControlWindow::setActionsEnabled(bool enabled) {
@@ -296,4 +324,139 @@ QString ControlWindow::formatBytes(qint64 bytes) {
 
     const int decimals = unit == 0 ? 0 : 1;
     return QString("%1 %2").arg(value, 0, 'f', decimals).arg(units[unit]);
+}
+
+std::optional<ProcessInfo> ControlWindow::singleProcessForAction() const {
+    if (targetExited_ || !target_.isValid() || target_.isGroup()) {
+        return std::nullopt;
+    }
+    // Return a value copy. The process monitor replaces target_ periodically,
+    // including while a modal confirmation dialog runs a nested event loop.
+    return target_.processes.first();
+}
+
+void ControlWindow::presentActionResult(const ActionResult &result) {
+    // use a dialog for each result so process refresh does not
+    // immediately overwrite the feedback in statusLabel_.
+    if (result.success) {
+        QMessageBox::information(this, "Process action", result.message);
+    } else {
+        QMessageBox::warning(this, "Process action failed", result.message);
+    }
+}
+
+void ControlWindow::auditAndPresentAction(const QString &action, const ProcessInfo &process, const ActionResult &result, const QString &successAuditResult) {
+    QString auditError;
+    const QString auditResult = result.success ? successAuditResult : result.message;
+    if (!auditWrite(action, process.pid, process.name, auditResult, &auditError)) {
+        ActionResult report = result;
+        const QString warning = QString("The process action was attempted, but the audit record could not be written: %1") .arg(auditError);
+        report.message += QString("\n\n%1").arg(warning);
+        presentActionResult(report);
+        return;
+    }
+
+    presentActionResult(result);
+}
+
+void ControlWindow::sendSelectedSignal() {
+    const auto process = singleProcessForAction();
+    if (!process) {
+        return;
+    }
+
+    const int signal = signalCombo_->currentData().toInt();
+    if (signal == SIGKILL) {
+        const auto answer = QMessageBox::warning(
+            this,
+            "Force termination",
+            QString("Send SIGKILL to %1 (PID %2)? This signal cannot be caught "
+                    "or used for cleanup.").arg(process->name).arg(process->pid),
+            QMessageBox::Yes | QMessageBox::Cancel,
+            QMessageBox::Cancel);
+        if (answer != QMessageBox::Yes) {
+            return;
+        }
+    }
+
+    const ActionResult result = ProcessActions::sendSignal(*process, signal);
+    QString signalName = QString("signal-%1").arg(signal);
+    for (const SignalDefinition &definition : supportedSignals()) {
+        if (definition.number == signal) {
+            signalName = definition.name;
+            break;
+        }
+    }
+    auditAndPresentAction("signal", *process, result,
+                          QString("%1 accepted").arg(signalName));
+}
+
+void ControlWindow::stopSelectedProcess() {
+    const auto process = singleProcessForAction();
+    if (!process) {
+        return;
+    }
+    const auto answer = QMessageBox::question(
+        this,
+        "Stop process",
+        QString("Send SIGTERM to %1 (PID %2)?").arg(process->name).arg(process->pid),
+        QMessageBox::Yes | QMessageBox::Cancel,
+        QMessageBox::Cancel
+    );
+    if (answer != QMessageBox::Yes) {
+        return;
+    }
+
+    const ActionResult result = ProcessActions::sendSignal(*process, SIGTERM);
+    auditAndPresentAction("stop", *process, result, "SIGTERM accepted");
+}
+
+void ControlWindow::forceKillSelectedProcess() {
+    const auto process = singleProcessForAction();
+    if (!process) {
+        return;
+    }
+    const auto answer = QMessageBox::critical(
+        this,
+        "Force kill process",
+        QString("Send SIGKILL to %1 (PID %2)? The process cannot clean up.").arg(process->name).arg(process->pid),
+        QMessageBox::Yes | QMessageBox::Cancel,
+        QMessageBox::Cancel
+    );
+    if (answer != QMessageBox::Yes) {
+        return;
+    }
+
+    const ActionResult result = ProcessActions::sendSignal(*process, SIGKILL);
+    auditAndPresentAction("force-kill", *process, result, "SIGKILL accepted");
+}
+
+void ControlWindow::pauseSelectedProcess() {
+    const auto process = singleProcessForAction();
+    if (!process) {
+        return;
+    }
+
+    const ActionResult result = ProcessActions::sendSignal(*process, SIGSTOP);
+    auditAndPresentAction("pause", *process, result, "SIGSTOP accepted");
+}
+
+void ControlWindow::resumeSelectedProcess() {
+    const auto process = singleProcessForAction();
+    if (!process) {
+        return;
+    }
+    const ActionResult result = ProcessActions::sendSignal(*process, SIGCONT);
+    auditAndPresentAction("resume", *process, result, "SIGCONT accepted");
+}
+
+void ControlWindow::applyNiceValue() {
+    const auto process = singleProcessForAction();
+    if (!process) {
+        return;
+    }
+    const int requestedNice = niceSpin_->value();
+    const ActionResult result = ProcessActions::changeNice(*process, requestedNice);
+    auditAndPresentAction("renice", *process, result,
+                          QString("nice=%1").arg(requestedNice));
 }

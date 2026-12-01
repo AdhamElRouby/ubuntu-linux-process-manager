@@ -3,12 +3,14 @@
 #include "shared/ProcessTarget.h"
 
 #include <QDialog>
+#include <optional>
 
 class QLabel;
 class QComboBox;
 class QSpinBox;
 class QTableWidget;
 class QWidget;
+struct ActionResult;
 
 // A control/details dialog for one process or one applicatoin group.
 class ControlWindow final : public QDialog {
@@ -21,10 +23,25 @@ public:
     // Used to indicate to the user that the current process exits or
     // the current application group has no remaining members (or also invalid)
     void markTargetExited();
+
+private slots:
+    void sendSelectedSignal();
+    void stopSelectedProcess();
+    void forceKillSelectedProcess();
+    void pauseSelectedProcess();
+    void resumeSelectedProcess();
+    void applyNiceValue();
+
 private:
     void buildUi();
     void renderTarget();
     void setActionsEnabled(bool enabled);
+    std::optional<ProcessInfo> singleProcessForAction() const;
+    void auditAndPresentAction(const QString &action,
+                               const ProcessInfo &process,
+                               const ActionResult &result,
+                               const QString &successAuditResult);
+    void presentActionResult(const ActionResult &result);
 
     static QString stateDescription(char state);
     static QString formatBytes(qint64 bytes);
