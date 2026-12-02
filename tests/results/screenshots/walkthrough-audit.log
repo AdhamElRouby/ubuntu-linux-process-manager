@@ -1,0 +1,12 @@
+{"action":"pause","name":"demo-worker","pid":1049450,"result":"SIGSTOP accepted","time":"2026-12-02T21:26:39","user":"mohammed"}
+{"action":"resume","name":"demo-worker","pid":1049450,"result":"SIGCONT accepted","time":"2026-12-02T21:26:40","user":"mohammed"}
+{"action":"renice","name":"demo-worker","pid":1049450,"result":"Nice value for PID 1049450 is now 10.","time":"2026-12-02T21:26:40","user":"mohammed"}
+{"action":"renice","name":"demo-worker","pid":1049450,"result":"Changing the nice value failed: Permission denied","time":"2026-12-02T21:26:41","user":"mohammed"}
+{"action":"stop","name":"polite-job","pid":1049451,"result":"SIGTERM accepted; waiting for graceful exit","time":"2026-12-02T21:26:42","user":"mohammed"}
+{"action":"stop","name":"polite-job","pid":1049451,"result":"Process exited after SIGTERM","time":"2026-12-02T21:26:45","user":"mohammed"}
+{"action":"stop","name":"stubborn-job","pid":1049452,"result":"SIGTERM accepted; waiting for graceful exit","time":"2026-12-02T21:26:46","user":"mohammed"}
+{"action":"stop","name":"stubborn-job","pid":1049452,"result":"SIGTERM accepted; process remains running after timeout; awaiting escalation choice","time":"2026-12-02T21:26:49","user":"mohammed"}
+{"action":"force-kill","name":"stubborn-job","pid":1049452,"result":"SIGKILL accepted after TERM timeout","time":"2026-12-02T21:26:49","user":"mohammed"}
+{"action":"force-kill","name":"systemd","pid":1,"result":"Blocked: Actions on PID 1 are blocked by LPM.","time":"2026-12-02T21:26:50","user":"mohammed"}
+{"action":"signal","name":"SessionLeader","pid":1049442,"result":"Sending the signal failed: Operation not permitted","time":"2026-12-02T21:26:50","user":"mohammed"}
+{"action":"alert","name":"cpu-burner","pid":1049453,"result":"CPU 4.5 % > 2.1 % for 5 s","time":"2026-12-02T21:26:56","user":"mohammed"}

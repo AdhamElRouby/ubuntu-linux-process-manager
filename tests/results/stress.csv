@@ -1,0 +1,7 @@
+scenario,proctor_alive,details
+process churn (60 s),yes,7584 new processes per second; cpu one core / machine / rss avg / rss max: 0.61 0.025 46.3 46.8
+process chain depth 3000,yes,depth reached: 3000; pid-list view alive: yes; pid-graph view alive: yes; processes: 3046
+1000 zombie processes,yes,zombies: 1000; 3.28 0.137 84.1 84.1
+all 24 cores at 100 %,yes,1.03 0.043 84.1 84.1
+15972 MB allocated (half the RAM),yes,0.90 0.037 80.6 80.6
+200000-line audit log at start-up,yes,window shown after 536 ms; 0.40 0.017 150.2 150.2

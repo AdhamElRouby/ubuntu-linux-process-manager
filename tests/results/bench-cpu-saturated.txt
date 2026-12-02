@@ -1,0 +1,23 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+Refresh pipeline, 65 processes, 40 iterations
+scan /proc (ProcReader)        mean     2.29  median     2.01  p95     3.24  max     9.08 ms
+csv,scan /proc (ProcReader),65,2.294,2.010,3.243,9.085
+system stats                   mean     0.36  median     0.22  p95     0.30  max     4.59 ms
+csv,system stats,65,0.358,0.224,0.299,4.592
+group by app                   mean     0.11  median     0.11  p95     0.14  max     0.15 ms
+csv,group by app,65,0.114,0.111,0.139,0.146
+build app tree                 mean     0.10  median     0.09  p95     0.14  max     0.15 ms
+csv,build app tree,65,0.098,0.094,0.141,0.152
+build PID tree                 mean     0.21  median     0.10  p95     0.12  max     4.13 ms
+csv,build PID tree,65,0.213,0.098,0.121,4.132
+search filter                  mean     0.00  median     0.00  p95     0.00  max     0.00 ms
+csv,search filter,65,0.001,0.001,0.001,0.001
+total backend per refresh      mean     2.86  median     2.48  p95     4.18  max     9.57 ms
+csv,total backend per refresh,65,2.864,2.481,4.183,9.569
+UI update: list view           mean     0.53  median     0.42  p95     0.48  max     4.56 ms
+csv,UI update: list view,65,0.528,0.422,0.479,4.561
+UI update: graph view          mean    13.02  median    13.03  p95    18.11  max    21.76 ms
+csv,UI update: graph view,65,13.022,13.027,18.107,21.756
+UI update: performance tab     mean     3.87  median     2.11  p95     7.86  max     8.32 ms
+csv,UI update: performance tab,65,3.874,2.106,7.862,8.316

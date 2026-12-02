@@ -36,6 +36,14 @@ constexpr double kBytesPerMiB = 1024.0 * 1024.0;
 const int kMinNiceValue = -20, kMaxNiceValue = 19;
 const int kStopTimeoutMs = 3000;
 
+// Process names and command lines are chosen by the process itself: never let Qt
+// interpret them as HTML (a command line could otherwise fake lines in the window).
+void showPlain(QWidget *parent, QMessageBox::Icon icon, const QString &title, const QString &text) {
+    QMessageBox box(icon, title, text, QMessageBox::Ok, parent);
+    box.setTextFormat(Qt::PlainText);
+    box.exec();
+}
+
 QString targetPreview(const ProcessTarget &target, int lpmPid, bool forceKill) {
     QStringList lines;
     for (const ProcessInfo &process : target.processes) {
@@ -76,7 +84,7 @@ ControlWindow::ControlWindow(ProcessTarget target, QWidget * parent)
     connect(actionController_, &ActionController::completed, this,
             [this](const QString &summary) {
                 statusLabel_->setText("Stop workflow complete.");
-                QMessageBox::information(this, "Stop results", summary);
+                showPlain(this, QMessageBox::Information, "Stop results", summary);
                 setActionsEnabled(target_.isValid() && !targetExited_);
             });
     connect(actionController_, &ActionController::escalationRequired, this,
@@ -104,7 +112,12 @@ void ControlWindow::buildUi() {
     // interpret something like <worker> as HTML.
     titleLabel_->setTextFormat(Qt::PlainText);
     QFont titleFont = titleLabel_->font();
-    titleFont.setPointSize(titleFont.pointSize() + 3);
+    // The app font is sized in pixels (Theme::loadFont), where pointSize() is -1.
+    if (titleFont.pixelSize() > 0) {
+        titleFont.setPixelSize(titleFont.pixelSize() + 5);
+    } else {
+        titleFont.setPointSize(titleFont.pointSize() + 3);
+    }
     titleFont.setBold(true);
     titleLabel_->setFont(titleFont);
     mainLayout->addWidget(titleLabel_);
@@ -130,6 +143,11 @@ void ControlWindow::buildUi() {
     commandValue_ = new QLabel(detailsGroup);
     cgroupValue_ = new QLabel(detailsGroup);
     startTimeValue_ = new QLabel(detailsGroup);
+    // Like the title: the values come from the process, so show them as plain text.
+    for (QLabel *value : {scopeValue_, nameValue_, pidValue_, ppidValue_, ownerValue_, stateValue_, cpuValue_,
+                          memoryValue_, niceValue_, commandValue_, cgroupValue_, startTimeValue_}) {
+        value->setTextFormat(Qt::PlainText);
+    }
 
     // Commands and Cgroup paths can be long, so we allow them to wrap
     commandValue_->setWordWrap(true);
@@ -520,9 +538,9 @@ void ControlWindow::presentActionResult(const ActionResult &result) {
     // use a dialog for each result so process refresh does not
     // immediately overwrite the feedback in statusLabel_.
     if (result.success) {
-        QMessageBox::information(this, "Process action", result.message);
+        showPlain(this, QMessageBox::Information, "Process action", result.message);
     } else {
-        QMessageBox::warning(this, "Process action failed", result.message);
+        showPlain(this, QMessageBox::Warning, "Process action failed", result.message);
     }
 }
 
@@ -561,6 +579,7 @@ void ControlWindow::sendSelectedSignal() {
         QMessageBox preview(QMessageBox::Critical, "Force termination",
             QString("Send SIGKILL to %1 (PID %2)?").arg(process->name).arg(process->pid),
             QMessageBox::Yes | QMessageBox::Cancel, this);
+        preview.setTextFormat(Qt::PlainText);
         preview.setDefaultButton(QMessageBox::Cancel);
         preview.setDetailedText(targetPreview(reviewedTarget, ::getpid(), true));
         if (preview.exec() != QMessageBox::Yes) return;
@@ -621,6 +640,7 @@ void ControlWindow::forceKillSelectedProcess() {
     QMessageBox preview(QMessageBox::Critical, "Force kill process",
         QString("Send SIGKILL to %1 (PID %2)? The process cannot clean up.").arg(process->name).arg(process->pid),
         QMessageBox::Yes | QMessageBox::Cancel, this);
+    preview.setTextFormat(Qt::PlainText);
     preview.setDefaultButton(QMessageBox::Cancel);
     preview.setDetailedText(targetPreview(reviewedTarget, ::getpid(), true));
     if (preview.exec() != QMessageBox::Yes) return;

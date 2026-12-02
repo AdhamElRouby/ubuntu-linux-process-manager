@@ -1,0 +1,234 @@
+Proctor unit tests, 2026-12-02T21:20:05+02:00, 6.18.58.1-microsoft-standard-WSL2, 24 cores
+UpdateCTestConfiguration  from :/home/mohammed/proctor-tests/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/home/mohammed/proctor-tests/DartConfiguration.tcl
+Test project /home/mohammed/proctor-tests
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: test_procreader
+
+1: Test command: /home/mohammed/proctor-tests/test_procreader
+1: Working Directory: /home/mohammed/proctor-tests
+1: Environment variables: 
+1:  QT_QPA_PLATFORM=offscreen
+1: Test timeout computed to be: 180
+1: ********* Start testing of TestProcReader *********
+1: Config: Using QtTest library 6.4.2, Qt 6.4.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 13.2.0), ubuntu 24.04
+1: PASS   : TestProcReader::initTestCase()
+1: PASS   : TestProcReader::readsOwnProcess()
+1: PASS   : TestProcReader::processCountMatchesProc()
+1: PASS   : TestProcReader::cpuOfBusyChild()
+1: PASS   : TestProcReader::oddNames(spaces)
+1: PASS   : TestProcReader::oddNames(parentheses)
+1: PASS   : TestProcReader::oddNames(only parens)
+1: PASS   : TestProcReader::oddNames(cyrillic)
+1: PASS   : TestProcReader::oddNames(longer than 15)
+1: PASS   : TestProcReader::longCommandLine()
+1: PASS   : TestProcReader::zombieState()
+1: PASS   : TestProcReader::stoppedState()
+1: QINFO  : TestProcReader::survivesProcessChurn() churn: 173 scans, 8215 rows checked
+1: PASS   : TestProcReader::survivesProcessChurn()
+1: PASS   : TestProcReader::cleanupTestCase()
+1: Totals: 14 passed, 0 failed, 0 skipped, 0 blacklisted, 1528ms
+1: ********* Finished testing of TestProcReader *********
+1/8 Test #1: test_procreader ..................   Passed    1.55 sec
+test 2
+    Start 2: test_grouping
+
+2: Test command: /home/mohammed/proctor-tests/test_grouping
+2: Working Directory: /home/mohammed/proctor-tests
+2: Environment variables: 
+2:  QT_QPA_PLATFORM=offscreen
+2: Test timeout computed to be: 180
+2: ********* Start testing of TestGrouping *********
+2: Config: Using QtTest library 6.4.2, Qt 6.4.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 13.2.0), ubuntu 24.04
+2: PASS   : TestGrouping::initTestCase()
+2: PASS   : TestGrouping::servicesAndApps()
+2: PASS   : TestGrouping::kernelThreads()
+2: PASS   : TestGrouping::catchAllCgroupSplitsByTree()
+2: PASS   : TestGrouping::shWrapperIsSkippedForName()
+2: PASS   : TestGrouping::processLabels(same as name)
+2: PASS   : TestGrouping::processLabels(login shell)
+2: PASS   : TestGrouping::processLabels(sshd title)
+2: PASS   : TestGrouping::processLabels(comm cut at 15)
+2: PASS   : TestGrouping::processLabels(thread name)
+2: PASS   : TestGrouping::processLabels(kernel thread)
+2: PASS   : TestGrouping::parentLoopDoesNotHang()
+2: PASS   : TestGrouping::pidTreeNestsChildren()
+2: PASS   : TestGrouping::pidTreeHandlesBrokenParents()
+2: PASS   : TestGrouping::deepChain()
+2: PASS   : TestGrouping::searchByNameUserAndPid()
+2: PASS   : TestGrouping::cleanupTestCase()
+2: Totals: 17 passed, 0 failed, 0 skipped, 0 blacklisted, 31ms
+2: ********* Finished testing of TestGrouping *********
+2/8 Test #2: test_grouping ....................   Passed    0.04 sec
+test 3
+    Start 3: test_safety
+
+3: Test command: /home/mohammed/proctor-tests/test_safety
+3: Working Directory: /home/mohammed/proctor-tests
+3: Environment variables: 
+3:  QT_QPA_PLATFORM=offscreen
+3: Test timeout computed to be: 180
+3: ********* Start testing of TestSafety *********
+3: Config: Using QtTest library 6.4.2, Qt 6.4.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 13.2.0), ubuntu 24.04
+3: PASS   : TestSafety::initTestCase()
+3: PASS   : TestSafety::blocked(PID 0)
+3: PASS   : TestSafety::blocked(negative PID)
+3: PASS   : TestSafety::blocked(PID 1)
+3: PASS   : TestSafety::blocked(Proctor itself)
+3: PASS   : TestSafety::blocked(zombie)
+3: PASS   : TestSafety::blocked(dead)
+3: PASS   : TestSafety::warnings(disk wait)
+3: PASS   : TestSafety::warnings(stopped)
+3: PASS   : TestSafety::warnings(traced)
+3: PASS   : TestSafety::warnings(service)
+3: PASS   : TestSafety::warnings(sshd)
+3: PASS   : TestSafety::warnings(shell)
+3: PASS   : TestSafety::warnings(desktop)
+3: PASS   : TestSafety::ordinaryProcessIsQuiet()
+3: PASS   : TestSafety::signalCatalog()
+3: PASS   : TestSafety::cleanupTestCase()
+3: Totals: 17 passed, 0 failed, 0 skipped, 0 blacklisted, 21ms
+3: ********* Finished testing of TestSafety *********
+3/8 Test #3: test_safety ......................   Passed    0.03 sec
+test 4
+    Start 4: test_actions
+
+4: Test command: /home/mohammed/proctor-tests/test_actions
+4: Working Directory: /home/mohammed/proctor-tests
+4: Environment variables: 
+4:  QT_QPA_PLATFORM=offscreen
+4: Test timeout computed to be: 180
+4: ********* Start testing of TestActions *********
+4: Config: Using QtTest library 6.4.2, Qt 6.4.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 13.2.0), ubuntu 24.04
+4: PASS   : TestActions::initTestCase()
+4: PASS   : TestActions::termEndsProcess()
+4: PASS   : TestActions::staleStartTimeIsRefused()
+4: PASS   : TestActions::wrongNameIsRefused()
+4: PASS   : TestActions::pid1AndSelfAreRefused()
+4: PASS   : TestActions::unsupportedSignalIsRefused()
+4: PASS   : TestActions::missingProcessIsRefused()
+4: PASS   : TestActions::otherUsersProcessIsDenied()
+4: PASS   : TestActions::pauseAndResume()
+4: PASS   : TestActions::niceUpAllowedDownDenied()
+4: PASS   : TestActions::niceRangeChecked()
+4: PASS   : TestActions::nameCutMidCharacterStillMatches()
+4: PASS   : TestActions::heldHandleNeverHitsNewProcess()
+4: SKIP   : TestActions::forcedPidReuseIsRefused() forcing PID reuse needs root (ns_last_pid); run this test as root
+4:    Loc: [/mnt/c/Users/Test/OS Project/ubuntu-linux-process-manager/tests/unit/test_actions.cpp(264)]
+4: QINFO  : TestActions::stopExitsWithinTimeout() stop: process exited after 0 ms, result reported after 1109 ms (timeout 1000 ms)
+4: PASS   : TestActions::stopExitsWithinTimeout()
+4: PASS   : TestActions::stopEscalatesToKill()
+4: PASS   : TestActions::stopEscalationDeclined()
+4: PASS   : TestActions::stopGroupSkipsBlockedMembers()
+4: PASS   : TestActions::controllerRejectsBadOrBusyStarts()
+4: PASS   : TestActions::cleanupTestCase()
+4: Totals: 19 passed, 0 failed, 1 skipped, 0 blacklisted, 5285ms
+4: ********* Finished testing of TestActions *********
+4/8 Test #4: test_actions .....................   Passed    5.30 sec
+test 5
+    Start 5: test_alerts
+
+5: Test command: /home/mohammed/proctor-tests/test_alerts
+5: Working Directory: /home/mohammed/proctor-tests
+5: Environment variables: 
+5:  QT_QPA_PLATFORM=offscreen
+5: Test timeout computed to be: 180
+5: ********* Start testing of TestAlerts *********
+5: Config: Using QtTest library 6.4.2, Qt 6.4.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 13.2.0), ubuntu 24.04
+5: PASS   : TestAlerts::initTestCase()
+5: PASS   : TestAlerts::firesAfterSustainedTicksOnlyOnce()
+5: PASS   : TestAlerts::shortSpikeDoesNotFire()
+5: PASS   : TestAlerts::rearmsBelowNinetyPercent()
+5: PASS   : TestAlerts::ruleRemovedWhenProcessExits()
+5: PASS   : TestAlerts::ruleRemovedWhenPidIsReused()
+5: PASS   : TestAlerts::appRuleUsesGroupTotals()
+5: PASS   : TestAlerts::memoryRule()
+5: PASS   : TestAlerts::rulesForTarget()
+5: PASS   : TestAlerts::notificationText()
+5: PASS   : TestAlerts::cleanupTestCase()
+5: Totals: 11 passed, 0 failed, 0 skipped, 0 blacklisted, 19ms
+5: ********* Finished testing of TestAlerts *********
+5/8 Test #5: test_alerts ......................   Passed    0.03 sec
+test 6
+    Start 6: test_auditlog
+
+6: Test command: /home/mohammed/proctor-tests/test_auditlog
+6: Working Directory: /home/mohammed/proctor-tests
+6: Environment variables: 
+6:  QT_QPA_PLATFORM=offscreen
+6: Test timeout computed to be: 180
+6: ********* Start testing of TestAuditLog *********
+6: Config: Using QtTest library 6.4.2, Qt 6.4.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 13.2.0), ubuntu 24.04
+6: PASS   : TestAuditLog::initTestCase()
+6: PASS   : TestAuditLog::writesOneParsableJsonLine()
+6: PASS   : TestAuditLog::fileIsPrivate()
+6: PASS   : TestAuditLog::folderPrivateEvenIfActivityTabCreatesIt()
+6: PASS   : TestAuditLog::parserRejectsBrokenLines(blank)
+6: PASS   : TestAuditLog::parserRejectsBrokenLines(not json)
+6: PASS   : TestAuditLog::parserRejectsBrokenLines(cut off)
+6: PASS   : TestAuditLog::parserRejectsBrokenLines(no action)
+6: PASS   : TestAuditLog::parserRejectsBrokenLines(bad time)
+6: PASS   : TestAuditLog::parserRejectsBrokenLines(array)
+6: PASS   : TestAuditLog::parserRejectsBrokenLines(binary)
+6: PASS   : TestAuditLog::rotatesAfterFiveMegabytes()
+6: QINFO  : TestAuditLog::reportsWriteFailure() reported: Could not create audit directory: /tmp/ProctorTests-arHsVb/.local/share/lpm
+6: PASS   : TestAuditLog::reportsWriteFailure()
+6: PASS   : TestAuditLog::concurrentWritersDoNotInterleave()
+6: PASS   : TestAuditLog::activityShowsAndFilters()
+6: PASS   : TestAuditLog::activitySkipsCorruptLinesAndFollowsRotation()
+6: PASS   : TestAuditLog::activityHidesOldEntriesByDefault()
+6: QINFO  : TestAuditLog::activityCapsAtTenThousandEntries() loaded 12,000-line log (kept 10,000) in 59 ms
+6: PASS   : TestAuditLog::activityCapsAtTenThousandEntries()
+6: PASS   : TestAuditLog::cleanupTestCase()
+6: Totals: 19 passed, 0 failed, 0 skipped, 0 blacklisted, 273ms
+6: ********* Finished testing of TestAuditLog *********
+6/8 Test #6: test_auditlog ....................   Passed    0.28 sec
+test 7
+    Start 7: test_systemstats
+
+7: Test command: /home/mohammed/proctor-tests/test_systemstats
+7: Working Directory: /home/mohammed/proctor-tests
+7: Environment variables: 
+7:  QT_QPA_PLATFORM=offscreen
+7: Test timeout computed to be: 180
+7: ********* Start testing of TestSystemStats *********
+7: Config: Using QtTest library 6.4.2, Qt 6.4.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 13.2.0), ubuntu 24.04
+7: PASS   : TestSystemStats::initTestCase()
+7: PASS   : TestSystemStats::coresAndRanges()
+7: PASS   : TestSystemStats::memoryMatchesMeminfo()
+7: PASS   : TestSystemStats::loadMatchesLoadavg()
+7: PASS   : TestSystemStats::busyChildRaisesCpuAndTopList()
+7: PASS   : TestSystemStats::diskWritesAreSeen()
+7: PASS   : TestSystemStats::historyKeepsSixtySamples()
+7: PASS   : TestSystemStats::formatting()
+7: PASS   : TestSystemStats::cleanupTestCase()
+7: Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 2387ms
+7: ********* Finished testing of TestSystemStats *********
+7/8 Test #7: test_systemstats .................   Passed    2.40 sec
+test 8
+    Start 8: test_monitor
+
+8: Test command: /home/mohammed/proctor-tests/test_monitor
+8: Working Directory: /home/mohammed/proctor-tests
+8: Environment variables: 
+8:  QT_QPA_PLATFORM=offscreen
+8: Test timeout computed to be: 180
+8: ********* Start testing of TestMonitor *********
+8: Config: Using QtTest library 6.4.2, Qt 6.4.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 13.2.0), ubuntu 24.04
+8: PASS   : TestMonitor::initTestCase()
+8: PASS   : TestMonitor::deliversOnUiThreadAtInterval()
+8: PASS   : TestMonitor::stopsQuickly()
+8: PASS   : TestMonitor::cleanupTestCase()
+8: Totals: 4 passed, 0 failed, 0 skipped, 0 blacklisted, 1434ms
+8: ********* Finished testing of TestMonitor *********
+8/8 Test #8: test_monitor .....................   Passed    1.45 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =  11.11 sec

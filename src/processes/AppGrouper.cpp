@@ -41,9 +41,10 @@ Placement place(const ProcessInfo &p, int kthreadd, const QHash<int, const Proce
         if (isLauncher(p)) {
             return {"system", AppCategory::Other};
         }
-        // Climb until the parent is a launcher.
+        // Climb until the parent is a launcher. A PID reused during one scan can make
+        // two processes each other's parent, so climb at most once per process.
         const ProcessInfo *top = &p;
-        while (true) {
+        for (qsizetype steps = 0; steps < byPid.size(); ++steps) {
             const ProcessInfo *parent = byPid.value(top->ppid, nullptr);
             if (!parent || parent->pid == top->pid || parent->cgroup != p.cgroup || isLauncher(*parent)) {
                 break;

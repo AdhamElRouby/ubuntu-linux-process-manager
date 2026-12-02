@@ -169,7 +169,10 @@ ActivityTab::ActivityTab(QWidget *parent) : QWidget(parent) {
     // Live updates: our own writes arrive instantly, other instances via the file watcher.
     watcher_ = new QFileSystemWatcher(this);
     const QString dir = QFileInfo(auditLogPath()).absolutePath();
-    QDir().mkpath(dir);
+    if (!QFileInfo::exists(dir) && QDir().mkpath(dir)) {
+        // Same as auditWrite(): the log of the user's actions is private to them.
+        QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    }
     watcher_->addPath(dir);
     connect(watcher_, &QFileSystemWatcher::directoryChanged, this, &ActivityTab::readNew);
     connect(watcher_, &QFileSystemWatcher::fileChanged, this, &ActivityTab::readNew);

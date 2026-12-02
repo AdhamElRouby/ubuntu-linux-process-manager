@@ -107,6 +107,7 @@ void Notifier::notifyFallback(const QString &title, const QString &body) {
     }
     auto *box = new QMessageBox(QMessageBox::Warning, "Proctor alert", title,
                                 QMessageBox::Ok, parent);
+    box->setTextFormat(Qt::PlainText); // the title holds the process name, which the process chooses
     box->setInformativeText(body);
     box->setWindowFlags(Qt::Dialog | Qt::CustomizeWindowHint |
                         Qt::WindowTitleHint | Qt::WindowCloseButtonHint);

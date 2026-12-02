@@ -1,0 +1,26 @@
+********* Start testing of TestActions *********
+Config: Using QtTest library 6.4.2, Qt 6.4.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 13.2.0), ubuntu 24.04
+PASS   : TestActions::initTestCase()
+PASS   : TestActions::termEndsProcess()
+PASS   : TestActions::staleStartTimeIsRefused()
+PASS   : TestActions::wrongNameIsRefused()
+PASS   : TestActions::pid1AndSelfAreRefused()
+PASS   : TestActions::unsupportedSignalIsRefused()
+PASS   : TestActions::missingProcessIsRefused()
+SKIP   : TestActions::otherUsersProcessIsDenied() runs as root; permission checks only apply to normal users
+   Loc: [/mnt/c/Users/Test/OS Project/ubuntu-linux-process-manager/tests/unit/test_actions.cpp(161)]
+PASS   : TestActions::pauseAndResume()
+PASS   : TestActions::niceUpAllowedDownDenied()
+PASS   : TestActions::niceRangeChecked()
+PASS   : TestActions::nameCutMidCharacterStillMatches()
+PASS   : TestActions::heldHandleNeverHitsNewProcess()
+PASS   : TestActions::forcedPidReuseIsRefused()
+QINFO  : TestActions::stopExitsWithinTimeout() stop: process exited after 0 ms, result reported after 1107 ms (timeout 1000 ms)
+PASS   : TestActions::stopExitsWithinTimeout()
+PASS   : TestActions::stopEscalatesToKill()
+PASS   : TestActions::stopEscalationDeclined()
+PASS   : TestActions::stopGroupSkipsBlockedMembers()
+PASS   : TestActions::controllerRejectsBadOrBusyStarts()
+PASS   : TestActions::cleanupTestCase()
+Totals: 19 passed, 0 failed, 1 skipped, 0 blacklisted, 5426ms
+********* Finished testing of TestActions *********

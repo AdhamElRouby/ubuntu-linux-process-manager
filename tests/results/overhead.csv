@@ -1,0 +1,11 @@
+load,view,processes,cpu_one_core_pct,cpu_machine_pct,rss_avg_mb,rss_max_mb
+idle,list,49,0.76,0.032,46.2,46.6
+idle,graph,49,10.65,0.444,46.2,46.2
+idle,performance,49,0.78,0.033,46.4,46.5
+idle,activity,49,0.59,0.025,46.5,46.5
++1000 processes,list,1050,3.49,0.145,54.1,55.6
++1000 processes,graph,1050,3.42,0.143,57.7,57.8
++5000 processes,list,5050,14.18,0.591,85.0,93.5
++5000 processes,graph,5049,14.09,0.587,101.0,103.3
++10000 processes,list,10049,26.74,1.114,125.0,141.9
++10000 processes,graph,10049,26.69,1.112,157.0,160.6
