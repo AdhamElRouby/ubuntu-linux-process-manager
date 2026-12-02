@@ -9,6 +9,8 @@
 #include "performance/StatsBar.h"
 #include "performance/SystemStats.h"
 #include "activity/ActivityTab.h"
+#include "alerts/AlertManager.h"
+#include "alerts/Notifier.h"
 #include "shared/Theme.h"
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
@@ -22,6 +24,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     systemStats_ = new SystemStats(this);
     connect(monitor_, &ProcessMonitor::processesUpdated,
             systemStats_, &SystemStats::update);
+    AlertManager &alerts = AlertManager::instance();
+    connect(monitor_, &ProcessMonitor::processesUpdated,
+            &alerts, &AlertManager::onProcessesUpdated);
+    auto *notifier = new Notifier(this);
+    connect(&alerts, &AlertManager::alertTriggered, notifier, &Notifier::notify);
 
     // Header: brand on the left, tabs in the middle, stats bar + theme toggle on the right.
     auto *brand = new QWidget;

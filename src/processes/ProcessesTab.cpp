@@ -169,6 +169,7 @@ bool ProcessesTab::findTarget(const QString &key, ProcessTarget &target) const {
                 target.displayName = g.displayName;
                 target.processes = g.processes;
                 target.kind = ProcessTarget::Kind::ApplicationGroup;
+                target.appKey = g.key;
                 return true;
             }
         }

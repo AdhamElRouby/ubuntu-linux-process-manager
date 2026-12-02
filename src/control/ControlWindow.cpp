@@ -4,11 +4,14 @@
 #include "ProcessActions.h"
 #include "SafetyPolicy.h"
 #include "shared/AuditLog.h"
+#include "alerts/AlertManager.h"
 
 #include <QMessageBox>
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDoubleSpinBox>
+#include <QListWidget>
 #include <QFormLayout>
 #include <QFont>
 #include <QGroupBox>
@@ -28,7 +31,8 @@
 
 namespace {
 
-const QSize kDefaultControlWindowSize{760, 620};
+const QSize kDefaultControlWindowSize{760, 760};
+constexpr double kBytesPerMiB = 1024.0 * 1024.0;
 const int kMinNiceValue = -20, kMaxNiceValue = 19;
 const int kStopTimeoutMs = 3000;
 
@@ -86,6 +90,9 @@ ControlWindow::ControlWindow(ProcessTarget target, QWidget * parent)
             });
 
     renderTarget();
+    refreshAlerts();
+    connect(&AlertManager::instance(), &AlertManager::ruleAdded, this, &ControlWindow::refreshAlerts);
+    connect(&AlertManager::instance(), &AlertManager::ruleRemoved, this, &ControlWindow::refreshAlerts);
 }
 
 void ControlWindow::buildUi() {
@@ -210,6 +217,8 @@ void ControlWindow::buildUi() {
     controlsLayout->addLayout(actionRow);
 
     mainLayout->addWidget(controlsGroup);
+
+    buildAlertsUi(this, mainLayout);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -354,6 +363,121 @@ void ControlWindow::setActionsEnabled(bool enabled) {
     pauseButton_->setEnabled(single);
     resumeButton_->setEnabled(single);
     sendSignalButton_->setEnabled(single);
+
+    // Alerts work for one process or a whole app, as long as it is still running.
+    const bool alertable = valid && !targetExited_ &&
+        (!target_.isGroup() || !target_.appKey.isEmpty());
+    alertMetricCombo_->setEnabled(alertable);
+    alertThresholdSpin_->setEnabled(alertable);
+    addAlertButton_->setEnabled(alertable);
+}
+
+void ControlWindow::buildAlertsUi(QWidget *parent, QVBoxLayout *layout) {
+    auto *group = new QGroupBox("Alerts", parent);
+    auto *groupLayout = new QVBoxLayout(group);
+
+    auto *row = new QHBoxLayout;
+    alertMetricCombo_ = new QComboBox(group);
+    alertMetricCombo_->addItem("CPU", int(AlertRule::Metric::Cpu));
+    alertMetricCombo_->addItem("Memory", int(AlertRule::Metric::Memory));
+    alertThresholdSpin_ = new QDoubleSpinBox(group);
+    addAlertButton_ = new QPushButton("Add alert", group);
+    row->addWidget(new QLabel("Notify when", group));
+    row->addWidget(alertMetricCombo_);
+    row->addWidget(new QLabel("is above", group));
+    row->addWidget(alertThresholdSpin_);
+    row->addWidget(addAlertButton_);
+    row->addStretch();
+    groupLayout->addLayout(row);
+
+    alertsList_ = new QListWidget(group);
+    alertsList_->setMaximumHeight(90);
+    groupLayout->addWidget(alertsList_);
+
+    auto *removeRow = new QHBoxLayout;
+    removeAlertButton_ = new QPushButton("Remove selected alert", group);
+    removeAlertButton_->setEnabled(false);
+    removeRow->addWidget(removeAlertButton_);
+    removeRow->addStretch();
+    groupLayout->addLayout(removeRow);
+
+    layout->addWidget(group);
+    updateAlertUnits();
+
+    connect(alertMetricCombo_, &QComboBox::currentIndexChanged, this, &ControlWindow::updateAlertUnits);
+    connect(addAlertButton_, &QPushButton::clicked, this, &ControlWindow::addAlert);
+    connect(removeAlertButton_, &QPushButton::clicked, this, &ControlWindow::removeSelectedAlert);
+    connect(alertsList_, &QListWidget::currentRowChanged, this, [this](int row) {
+        removeAlertButton_->setEnabled(row >= 0);
+    });
+}
+
+void ControlWindow::updateAlertUnits() {
+    const bool cpu = alertMetricCombo_->currentData().toInt() == int(AlertRule::Metric::Cpu);
+    if (cpu) {
+        // Per-process CPU can exceed 100 % on multi-core machines.
+        alertThresholdSpin_->setDecimals(1);
+        alertThresholdSpin_->setRange(0.1, 10000.0);
+        alertThresholdSpin_->setSuffix(" %");
+        alertThresholdSpin_->setValue(80.0);
+    } else {
+        alertThresholdSpin_->setDecimals(0);
+        alertThresholdSpin_->setRange(1.0, 1024.0 * 1024.0);
+        alertThresholdSpin_->setSuffix(" MiB");
+        alertThresholdSpin_->setValue(1024.0);
+    }
+}
+
+void ControlWindow::addAlert() {
+    if (targetExited_ || !target_.isValid()) {
+        return;
+    }
+    AlertRule rule;
+    rule.displayName = target_.displayName;
+    if (target_.isGroup()) {
+        if (target_.appKey.isEmpty()) {
+            return;
+        }
+        rule.target = AlertRule::Target::App;
+        rule.appKey = target_.appKey;
+    } else {
+        const ProcessInfo &p = target_.processes.first();
+        rule.target = AlertRule::Target::Process;
+        rule.pid = p.pid;
+        rule.startTime = p.startTime;
+    }
+    rule.metric = AlertRule::Metric(alertMetricCombo_->currentData().toInt());
+    rule.threshold = rule.metric == AlertRule::Metric::Cpu
+        ? alertThresholdSpin_->value()
+        : alertThresholdSpin_->value() * kBytesPerMiB;
+    AlertManager::instance().addRule(rule);   // ruleAdded -> refreshAlerts()
+}
+
+void ControlWindow::removeSelectedAlert() {
+    QListWidgetItem *item = alertsList_->currentItem();
+    if (!item) {
+        return;
+    }
+    AlertManager::instance().removeRule(item->data(Qt::UserRole).toInt());
+}
+
+void ControlWindow::refreshAlerts() {
+    alertsList_->clear();
+    const QVector<AlertRule> rules = AlertManager::instance().rulesFor(target_);
+    for (const AlertRule &rule : rules) {
+        const QString metric = rule.metric == AlertRule::Metric::Cpu ? "CPU" : "Memory";
+        const QString threshold = rule.metric == AlertRule::Metric::Cpu
+            ? QString::number(rule.threshold, 'f', 1) + " %"
+            : QString::number(rule.threshold / kBytesPerMiB, 'f', 0) + " MiB";
+        auto *item = new QListWidgetItem(
+            QString("%1 above %2").arg(metric, threshold), alertsList_);
+        item->setData(Qt::UserRole, rule.id);
+    }
+    if (rules.isEmpty()) {
+        auto *item = new QListWidgetItem("No alerts set", alertsList_);
+        item->setFlags(Qt::NoItemFlags);
+    }
+    removeAlertButton_->setEnabled(false);
 }
 
 QString ControlWindow::stateDescription(char state) {
