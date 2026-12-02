@@ -13,42 +13,54 @@ make run
 ```
 
 ## Project structure
-Files marked *(planned)* don't exist yet — create them in that place.
 
 ```
 lpm/
-├─ CMakeLists.txt                build config (add every new .cpp/.h here)
+├─ CMakeLists.txt                  build config (add every new .cpp/.h here)
+├─ Makefile                        shortcuts: make build | make run | make clean
 ├─ README.md
+├─ resources/                      logo, Inter fonts, resources.qrc
 └─ src/
-   ├─ main.cpp                   app entry point                          A
-   ├─ MainWindow.h/.cpp          main window + the 3 tabs                 A
+   ├─ main.cpp                     app entry point
+   ├─ MainWindow.h/.cpp            main window, tabs, wires monitor → tabs/alerts
    │
-   ├─ shared/                    used by everyone — change only after team agrees
-   │  ├─ ProcessInfo.h           struct with one process's data
-   │  └─ AuditLog.h/.cpp         auditWrite(...) → audit.log            C
+   ├─ shared/                      shared types, theme, audit log
+   │  ├─ ProcessInfo.h             struct with one process's data
+   │  ├─ ProcessTarget.h           what a control window shows: one process or one app
+   │  ├─ ProcessState.h            full name for a state letter (R, S, D, Z ...)
+   │  ├─ Theme.h/.cpp              light/dark palette, stylesheet, fonts, icons
+   │  └─ AuditLog.h/.cpp           auditWrite(...) → audit.log
    │
-   ├─ processes/                 Processes tab                            A
-   │  ├─ ProcessesTab.h/.cpp     tab layout: toggles, search, views
-   │  ├─ ProcReader.h/.cpp       reads /proc → QVector<ProcessInfo> (planned)
-   │  ├─ CgroupReader.h/.cpp     groups processes into apps (planned)
-   │  ├─ ProcessListView.h/.cpp  list view (QTreeView) (planned)
-   │  └─ ProcessGraphView.h/.cpp graph view (QGraphicsView) (planned)
+   ├─ processes/                   Processes tab
+   │  ├─ ProcessesTab.h/.cpp       tab layout: toggles, search, views, opens control windows
+   │  ├─ ProcReader.h/.cpp         reads /proc → QVector<ProcessInfo> (fake data off Linux)
+   │  ├─ ProcessMonitor.h/.cpp     samples every 1 s, emits processesUpdated
+   │  ├─ AppGrouper.h/.cpp         groups processes into apps by cgroup
+   │  ├─ ProcessTree.h/.cpp        builds the app tree / PPID tree for the views
+   │  ├─ ProcessListView.h/.cpp    list view (QTreeView)
+   │  ├─ ProcessGraphView.h/.cpp   graph view (QGraphicsView)
+   │  └─ TargetPreviewDialog.h/.cpp temporary stand-in for ControlWindow (unused)
    │
-   ├─ control/                   Control window + actions + safety        B
-   │  ├─ ControlWindow.h/.cpp    details, nice, buttons (planned)
-   │  ├─ Actions.h/.cpp          kill, pidfd, setpriority, TERM→KILL (planned)
-   │  ├─ Safety.h/.cpp           protected/blocked lists, PID-reuse, service check (planned)
-   │  ├─ SafetyDialogs.h/.cpp    preview / confirm / blocked / elevation (planned)
-   │  └─ Alerts.h/.cpp           thresholds → notification (planned)
+   ├─ control/                     Control window + actions + safety
+   │  ├─ ControlWindow.h/.cpp      details, nice, signal buttons, alerts section
+   │  ├─ ProcessActions.h/.cpp     pidfd-verified signals and setpriority
+   │  ├─ ActionController.h/.cpp   Stop workflow: TERM → wait → ask → KILL
+   │  ├─ SafetyPolicy.h/.cpp       blocked / protected processes, warnings
+   │  └─ SignalCatalog.h/.cpp      list of supported signals
    │
-   ├─ performance/               Performance tab + top stats bar          C
-   │  ├─ PerformanceTab.h/.cpp   CPU / memory / disk / network cards + top consumers
-   │  ├─ SystemStats.h/.cpp      reads /proc/stat, meminfo, loadavg, diskstats, net/dev; 60 s history
-   │  ├─ LineChart.h/.cpp        themed QPainter line chart (no Qt Charts dependency)
-   │  └─ StatsBar.h/.cpp         CPU · MEM · LOAD · TASKS in the header; click → Performance tab
+   ├─ alerts/                      CPU / memory threshold alerts (session only)
+   │  ├─ AlertRule.h               one rule: target, metric, threshold
+   │  ├─ AlertManager.h/.cpp       checks rules every tick, fires once, re-arms at 90 %
+   │  └─ Notifier.h/.cpp           desktop notification (D-Bus) + audit log entry
    │
-   └─ activity/                  Activity tab                             C
-      └─ ActivityTab.h/.cpp      table of audit.log + filters, updates live
+   ├─ performance/                 Performance tab + top stats bar
+   │  ├─ PerformanceTab.h/.cpp     CPU / memory / disk / network cards + top consumers
+   │  ├─ SystemStats.h/.cpp        reads /proc/stat, meminfo, loadavg, diskstats, net/dev; 60 s history
+   │  ├─ LineChart.h/.cpp          themed QPainter line chart (no Qt Charts dependency)
+   │  └─ StatsBar.h/.cpp           CPU · MEM · LOAD · TASKS in the header; click → Performance tab
+   │
+   └─ activity/                    Activity tab
+      └─ ActivityTab.h/.cpp        table of audit.log + filters, updates live
 ```
 
 ## License
