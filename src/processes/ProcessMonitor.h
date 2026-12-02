@@ -1,16 +1,19 @@
 #pragma once
-#include "processes/ProcReader.h"
 #include "shared/ProcessInfo.h"
 
 #include <QObject>
-#include <QTimer>
+#include <QThread>
 #include <QVector>
 
-// Reads /proc every interval and broadcasts the snapshot.
+class ProcessScanner;
+
+// Runs a ProcessScanner on a worker thread and re-broadcasts its snapshots
+// on the UI thread, so listeners are called on the UI thread as before.
 class ProcessMonitor : public QObject {
     Q_OBJECT
 public:
     explicit ProcessMonitor(QObject *parent = nullptr);
+    ~ProcessMonitor() override;
 
     void start(int intervalMs = 1000);
     const QVector<ProcessInfo> &latest() const { return latest_; }
@@ -19,9 +22,9 @@ signals:
     void processesUpdated(const QVector<ProcessInfo> &processes);
 
 private:
-    void tick();
+    void onSnapshot(const QVector<ProcessInfo> &processes);
 
-    ProcReader reader_;
-    QTimer timer_;
+    QThread thread_;
+    ProcessScanner *scanner_ = nullptr;
     QVector<ProcessInfo> latest_;
 };

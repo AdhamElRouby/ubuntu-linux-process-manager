@@ -26,6 +26,8 @@ add_executable(proctor
     src/processes/ProcReader.cpp
     src/processes/ProcessMonitor.h
     src/processes/ProcessMonitor.cpp
+    src/processes/ProcessScanner.h
+    src/processes/ProcessScanner.cpp
     src/processes/AppGrouper.h
     src/processes/AppGrouper.cpp
     src/processes/ProcessTree.h
@@ -63,6 +65,7 @@ add_executable(proctor
     src/alerts/Notifier.cpp
 )
 
+set_target_properties(proctor PROPERTIES OUTPUT_NAME Proctor)
 target_include_directories(proctor PRIVATE src)
 target_link_libraries(proctor PRIVATE Qt6::Widgets)
 
