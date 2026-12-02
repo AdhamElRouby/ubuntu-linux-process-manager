@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="resources/lpm-logo.png" alt="Proctor logo" width="110">
+  <img src="docs/images/logo.svg" alt="Proctor logo" width="110">
 </p>
 
 <h1 align="center">Proctor</h1>
